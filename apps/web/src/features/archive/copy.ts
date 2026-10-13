@@ -1,0 +1,25 @@
+import { defineCopy } from "@/i18n/copy";
+
+export const archiveCopy = defineCopy({
+  boardsTitle: { bn: "বোর্ড প্রশ্ন", en: "Board questions" },
+  boardsSub: { bn: "এসএসসি বোর্ড পরীক্ষার MCQ, প্রতিটির ব্যাখ্যাসহ", en: "SSC board exam MCQs, each with an explanation" },
+  subject: { bn: "বিষয়", en: "Subject" },
+  pickBoard: { bn: "বোর্ড ও বছর বেছে নাও", en: "Pick a board and year" },
+  repeat: { bn: "বারবার আসা টপিক", en: "Topics that keep coming back" },
+  repeatSub: { bn: "গত ১০ বছরে সব বোর্ড মিলিয়ে", en: "Across all boards in the last 10 years" },
+  times: { bn: "{n} বার", en: "{n} times" },
+  boardsCount: { bn: "{n}টি বোর্ডে · শেষ {y}", en: "{n} boards · last {y}" },
+  practiseBoard: { bn: "বোর্ড প্রশ্নে অনুশীলন", en: "Practise board questions" },
+  paperTitle: { bn: "{board} বোর্ড {year}", en: "{board} Board {year}" },
+  paperSub: { bn: "{subject} · বহুনির্বাচনী অংশ", en: "{subject} · MCQ section" },
+  sitTest: { bn: "পরীক্ষার মতো করে দাও", en: "Sit it as a test" },
+  sitTestSub: { bn: "{n} মিনিট, টাইমারসহ, শেষে ফলাফল", en: "{n} minutes, timed, result at the end" },
+  practisePaper: { bn: "ব্যাখ্যাসহ অনুশীলন", en: "Practise with explanations" },
+  practisePaperSub: { bn: "প্রতিটি উত্তরের পরপরই ব্যাখ্যা", en: "Explanation right after each answer" },
+  preview: { bn: "প্রশ্নপত্র", en: "The paper" },
+  schoolsTitle: { bn: "সেরা স্কুলের টেস্ট পেপার", en: "Top-school test papers" },
+  schoolsSub: { bn: "দেশের নামকরা স্কুলের নির্বাচনী পরীক্ষার MCQ, আমাদের শিক্ষকদের যাচাই করা", en: "Test-exam MCQs from well-known schools, checked by our teachers" },
+  questions: { bn: "{n}টি প্রশ্ন", en: "{n} questions" },
+  start: { bn: "শুরু", en: "Start" },
+  credit: { bn: "স্কুলের লোগো উইকিপিডিয়া থেকে, শুধু পরিচয়ের জন্য", en: "School crests from Wikipedia, for identification only" },
+});
