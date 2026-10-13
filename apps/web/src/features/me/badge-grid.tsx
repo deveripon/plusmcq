@@ -9,13 +9,16 @@ import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { cn } from "@/lib/utils";
 import { meCopy } from "./copy";
+import { useBadgeValues } from "./badge-progress";
 
 /** BDG-01…08: every badge with its rule and progress. */
 export function BadgeGrid({ badges }: { badges: (BadgeDef & { value: number; earnedAt?: string })[] }) {
   const c = useCopy(meCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
-  const sorted = [...badges].sort((a, b) => Number(Boolean(b.earnedAt)) - Number(Boolean(a.earnedAt)));
+  const live = useBadgeValues(badges);
+  const merged = badges.map((b) => ({ ...b, value: live[b.id]?.value ?? b.value, target: live[b.id]?.target ?? b.target, earnedAt: live[b.id] ? live[b.id].earnedAt && (b.earnedAt ?? live[b.id].earnedAt) : b.earnedAt }));
+  const sorted = [...merged].sort((a, b) => Number(Boolean(b.earnedAt)) - Number(Boolean(a.earnedAt)));
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {sorted.map((b, i) => {
@@ -32,7 +35,13 @@ export function BadgeGrid({ badges }: { badges: (BadgeDef & { value: number; ear
             <div className="mt-3">
               <Meter value={Math.min(1, b.value / target)} barClassName={earned ? "bg-marigold" : "bg-primary"} />
               <p className="num mt-1 text-[12px] text-muted-foreground" suppressHydrationWarning>
-                {earned ? (nextTier ? fill(c.nextTier, { n: fmt.num(nextTier) }) : fill(c.earned, { d: fmt.date(b.earnedAt!) })) : `${fmt.num(b.value)}/${fmt.num(b.target)}`}
+                {earned
+                  ? nextTier
+                    ? fill(c.nextTier, { n: fmt.num(nextTier) })
+                    : Date.parse(b.earnedAt!) > 0
+                      ? fill(c.earned, { d: fmt.date(b.earnedAt!) })
+                      : c.earnedPlain
+                  : `${fmt.num(b.value)}/${fmt.num(b.target)} · ${fill(c.toGo, { n: fmt.num(b.target - b.value) })}`}
               </p>
             </div>
           </motion.li>

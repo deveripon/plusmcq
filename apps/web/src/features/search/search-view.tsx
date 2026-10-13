@@ -1,7 +1,7 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { useDeferredValue, useEffect, useState } from "react";
+import { Loader2, Search, X } from "lucide-react";
 import type { Question, Subject } from "@plusmcq/contracts";
 import { ChipRow } from "@/components/shared/segmented";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -12,30 +12,42 @@ import { fill } from "@/i18n/copy";
 import { QuestionMeta } from "@/features/question/question-meta";
 import { searchCopy } from "./copy";
 import { QuestionSheet } from "./question-sheet";
+import { searchQuestions } from "@/features/question/actions";
+import { BOARDS } from "@/data/exams";
 
 const POPULAR = ["ত্বরণ", "ভার্নিয়ার", "মোল", "রোধ", "কোষ", "acceleration"];
 
-/** SRC-01: full-text search across the bank, filtered by subject and board. */
-export function SearchView({ questions, subjects }: { questions: Question[]; subjects: Subject[] }) {
+const YEARS = [2025, 2024, 2023, 2022, 2021, 2020, 2019];
+
+/** SRC-01: search the bank in Bangla or English, forgiving common spelling slips, by subject, board and year. */
+export function SearchView({ subjects, version }: { subjects: Subject[]; version: "bn" | "en" }) {
   const c = useCopy(searchCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
   const [text, setText] = useState("");
   const [subject, setSubject] = useState("all");
-  const [board, setBoard] = useState<"all" | "board">("all");
+  const [board, setBoard] = useState("all");
+  const [year, setYear] = useState("all");
   const [open, setOpen] = useState<Question | undefined>();
   const query = useDeferredValue(text);
+  const [found, setFound] = useState<{ key: string; total: number; questions: Question[] } | null>(null);
+  const key = [query.trim(), subject, board, year].join("|");
+  const active = query.trim() || board !== "all" || year !== "all";
 
-  const results = useMemo(() => {
-    const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    return questions.filter((q) => {
-      if (subject !== "all" && q.subjectId !== subject) return false;
-      if (board === "board" && !q.board) return false;
-      const hay = [q.stem, ...(q.statements ?? []), ...q.options.map((o) => o.text), q.explanation].join(" ").toLowerCase();
-      return words.every((w) => hay.includes(w));
-    });
-  }, [questions, query, subject, board]);
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    const id = setTimeout(() => {
+      void searchQuestions({ text: query, subjectIds: subject === "all" ? subjects.map((s) => s.id) : [subject], board: board === "all" ? undefined : board, year: year === "all" ? undefined : Number(year), version }).then((r) => {
+        if (live) setFound({ key, ...r });
+      });
+    }, 180);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [key, active, query, subject, board, year, subjects, version]);
+  const results = found?.key === key ? found.questions : null;
 
   return (
     <>
@@ -51,11 +63,28 @@ export function SearchView({ questions, subjects }: { questions: Question[]; sub
         </label>
         <div className="mt-3 space-y-2">
           <ChipRow value={subject} onChange={setSubject} options={[{ value: "all", label: c.allSubjects }, ...subjects.map((s) => ({ value: s.id, label: bi(s.name) }))]} />
-          <ChipRow value={board} onChange={setBoard} options={[{ value: "all", label: c.allTypes }, { value: "board", label: c.boardOnly }]} />
+          <div className="flex gap-2">
+            <select value={board} onChange={(e) => setBoard(e.target.value)} aria-label={c.board} className="h-10 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-[14px]">
+              <option value="all">{c.allBoards}</option>
+              {BOARDS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {bi(b.name)}
+                </option>
+              ))}
+            </select>
+            <select value={year} onChange={(e) => setYear(e.target.value)} aria-label={c.year} className="h-10 w-32 rounded-xl border border-input bg-card px-3 text-[14px]">
+              <option value="all">{c.allYears}</option>
+              {YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {fmt.num(y, { useGrouping: false })}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      {!query.trim() ? (
+      {!active ? (
         <div className="pt-6">
           <p className="mb-2 text-sm font-semibold">{c.recent}</p>
           <div className="flex flex-wrap gap-2">
@@ -67,15 +96,20 @@ export function SearchView({ questions, subjects }: { questions: Question[]; sub
           </div>
           <EmptyState art="magnifying-glass-tilted-left" title={c.start} body={c.startBody} />
         </div>
+      ) : results === null ? (
+        <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          {c.searching}
+        </p>
       ) : results.length === 0 ? (
         <EmptyState art="thinking-face" title={c.none} body={c.noneBody} />
       ) : (
         <>
           <p className="num mb-2 text-sm text-muted-foreground" aria-live="polite">
-            {fill(c.results, { n: fmt.num(results.length) })}
+            {fill(c.results, { n: fmt.num(found?.total ?? results.length) })}
           </p>
           <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border [&>li+li]:border-t">
-            {results.slice(0, 50).map((q) => (
+            {results.map((q) => (
               <li key={q.id}>
                 <button type="button" onClick={() => setOpen(q)} className="w-full p-4 text-left hover:bg-muted/50">
                   <QuestionMeta question={q} />

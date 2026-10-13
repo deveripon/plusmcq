@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Minus } from "lucide-react";
@@ -19,6 +19,11 @@ import { useAccount } from "@/stores/account-store";
 import { PLAN_COMPARISON, INSTITUTION_PRICE_PER_STUDENT, TRIAL_DAYS } from "@/data/billing";
 import { cn } from "@/lib/utils";
 import { commerceCopy } from "./copy";
+import { ResponsiveSheet } from "@/components/shared/responsive-sheet";
+import { buyWithPlay, canUsePlay, inPlayApp, skuFor } from "@/lib/play-billing";
+
+const noop = () => () => {};
+const stamp = () => Date.now();
 
 /** PLA-01…06, APB-01, APB-02. */
 export function PlansView({ prices, family }: { prices: PlanPrice[]; family: PlanPrice }) {
@@ -31,6 +36,25 @@ export function PlansView({ prices, family }: { prices: PlanPrice[]; family: Pla
   const [months, setMonths] = useState(6);
   const monthly = prices.find((p) => p.months === 1)!.price;
   const chosen = prices.find((p) => p.months === months)!;
+  // APB-01: in the Play app the buy button runs Play Billing and nothing links out to web checkout.
+  const playApp = useSyncExternalStore(noop, inPlayApp, () => false);
+  const activate = useAccount((s) => s.activatePlan);
+  const recordPayment = useAccount((s) => s.recordPayment);
+  const [simulate, setSimulate] = useState<{ plan: "plus" | "family"; months: number; price: number } | null>(null);
+  const finishPlay = (plan: "plus" | "family", m: number, price: number) => {
+    activate(plan, m);
+    const t = stamp();
+    recordPayment({ id: `pay-gp${t.toString(36)}`, trxId: `GPA.${String(t).slice(-10)}`, method: "play", plan, months: m as PlanPrice["months"], amount: price, vat: Math.round((price * 15) / 115), status: "paid", paidAt: new Date().toISOString(), paidBy: "student" });
+    toast.success(c.playDone);
+    router.push("/today");
+  };
+  const playBuy = async (plan: "plus" | "family", m: number, price: number) => {
+    if (!canUsePlay()) return setSimulate({ plan, months: m, price });
+    const r = await buyWithPlay(skuFor(plan, m));
+    if (r.status === "purchased") finishPlay(plan, m, price);
+    else if (r.status === "cancelled") toast(c.playCancelled);
+    else setSimulate({ plan, months: m, price });
+  };
 
   return (
     <>
@@ -67,9 +91,15 @@ export function PlansView({ prices, family }: { prices: PlanPrice[]; family: Pla
             })}
           </ul>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Button asChild size="xl">
-              <ForwardLink href={`/checkout?plan=plus&months=${chosen.months}`}>{fill(c.continue, { p: fmt.taka(chosen.price) })}</ForwardLink>
-            </Button>
+            {playApp ? (
+              <Button size="xl" onClick={() => playBuy("plus", chosen.months, chosen.price)}>
+                {fill(c.playBuy, { p: fmt.taka(chosen.price) })}
+              </Button>
+            ) : (
+              <Button asChild size="xl">
+                <ForwardLink href={`/checkout?plan=plus&months=${chosen.months}`}>{fill(c.continue, { p: fmt.taka(chosen.price) })}</ForwardLink>
+              </Button>
+            )}
             <Button
               size="xl"
               variant="soft"
@@ -98,9 +128,15 @@ export function PlansView({ prices, family }: { prices: PlanPrice[]; family: Pla
               <p className="num display-tight text-[2rem] leading-none font-semibold">{fmt.taka(family.price)}</p>
               <p className="num text-[13px] text-muted-foreground">{fill(c.familyPer, { p: fmt.taka(Math.ceil(family.price / 36) + 1) })}</p>
             </div>
-            <Button asChild size="xl">
-              <ForwardLink href="/checkout?plan=family&months=12">{fill(c.continue, { p: fmt.taka(family.price) })}</ForwardLink>
-            </Button>
+            {playApp ? (
+              <Button size="xl" onClick={() => playBuy("family", 12, family.price)}>
+                {fill(c.playBuy, { p: fmt.taka(family.price) })}
+              </Button>
+            ) : (
+              <Button asChild size="xl">
+                <ForwardLink href="/checkout?plan=family&months=12">{fill(c.continue, { p: fmt.taka(family.price) })}</ForwardLink>
+              </Button>
+            )}
           </div>
         </motion.section>
       )}
@@ -137,11 +173,33 @@ export function PlansView({ prices, family }: { prices: PlanPrice[]; family: Pla
         <div className="flex gap-3 rounded-2xl bg-card p-4 ring-1 ring-border">
           <BrandLogo src="/brands/google-play.webp" name="Google Play" className="w-20" />
           <div>
-            <p className="font-semibold">{c.android}</p>
-            <p className="mt-1 text-[14px] text-muted-foreground">{c.androidSub}</p>
+            <p className="font-semibold">{playApp ? c.playInApp : c.android}</p>
+            <p className="mt-1 text-[14px] text-muted-foreground">{playApp ? c.playNote : c.androidSub}</p>
           </div>
         </div>
       </div>
+      <ResponsiveSheet
+        open={!!simulate}
+        onOpenChange={(o) => !o && setSimulate(null)}
+        title={c.playSimTitle}
+        footer={
+          simulate && (
+            <Button size="xl" className="w-full" onClick={() => { const x = simulate; setSimulate(null); finishPlay(x.plan, x.months, x.price); }}>
+              {c.playSimConfirm}
+            </Button>
+          )
+        }
+      >
+        {simulate && (
+          <div className="space-y-3 pb-2">
+            <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
+              <BrandLogo src="/brands/google-play.webp" name="Google Play" className="w-16" />
+              <p className="num min-w-0 flex-1 font-semibold">{simulate.plan === "family" ? c.family : "Plus"} · {fmt.taka(simulate.price)}</p>
+            </div>
+            <p className="text-[14px] text-muted-foreground">{c.playSimBody}</p>
+          </div>
+        )}
+      </ResponsiveSheet>
     </>
   );
 }

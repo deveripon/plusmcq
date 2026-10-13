@@ -13,6 +13,8 @@ import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { useAccount } from "@/stores/account-store";
 import { ENTITLEMENTS } from "@/data/billing";
+import { useEntitlements } from "@/lib/entitlements";
+import { removeChapterOffline, savedBytes } from "@/lib/offline-pack";
 import { accountCopy } from "./account-copy";
 
 /** OFF-03: chapters saved for offline practice. */
@@ -22,10 +24,10 @@ export function DownloadsView({ chapters, subjects }: { chapters: Chapter[]; sub
   const { fmt } = usePrefs();
   const downloads = useAccount((s) => s.downloads);
   const toggle = useAccount((s) => s.toggleDownload);
-  const plan = useAccount((s) => s.plan);
-  const max = ENTITLEMENTS[plan].offlineChapters;
+  const { isPlus } = useEntitlements();
+  const max = ENTITLEMENTS[isPlus ? "plus" : "free"].offlineChapters;
   const saved = chapters.filter((ch) => downloads.includes(ch.id));
-  const kb = saved.length * 420;
+  const kb = Math.round(savedBytes(saved.map((s) => s.id)) / 1024);
   if (!saved.length) return <EmptyState art="mobile-phone-with-arrow" title={c.noDownloads} body={c.noDownloadsBody} action={<Button asChild size="xl"><ForwardLink href="/learn">{c.addMore}</ForwardLink></Button>} />;
   return (
     <>
@@ -38,14 +40,16 @@ export function DownloadsView({ chapters, subjects }: { chapters: Chapter[]; sub
           const s = subjects.find((x) => x.id === ch.subjectId)!;
           return (
             <li key={ch.id} className="flex items-center gap-3 px-4 py-3">
-              <BookCover subject={s} alt="" className="w-10" sizes="40px" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">
-                  {fmt.num(ch.number)}. {bi(ch.name)}
+              <ForwardLink href={`/practice/chapter/${ch.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <BookCover subject={s} alt="" className="w-10" sizes="40px" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">
+                    {fmt.num(ch.number)}. {bi(ch.name)}
+                  </span>
+                  <span className="block text-[12.5px] text-muted-foreground">{bi(s.name)}</span>
                 </span>
-                <span className="block text-[12.5px] text-muted-foreground">{bi(s.name)}</span>
-              </span>
-              <button type="button" onClick={() => { toggle(ch.id); toast(c.removed); }} className="grid size-10 place-items-center rounded-xl text-muted-foreground hover:bg-coral-soft hover:text-coral" aria-label={c.remove}>
+              </ForwardLink>
+              <button type="button" onClick={() => { toggle(ch.id); toast(c.removed); void removeChapterOffline(ch.id); }} className="grid size-10 place-items-center rounded-xl text-muted-foreground hover:bg-coral-soft hover:text-coral" aria-label={c.remove}>
                 <Trash2 className="size-5" />
               </button>
             </li>

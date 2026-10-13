@@ -29,8 +29,10 @@ const physicsPool = QUESTIONS.filter((q) => q.subjectId === "c910-physics" && q.
 /** A board paper is 25 questions for 25 minutes in SSC science subjects (ARC-03). */
 export function boardPaper(board: Board, year: number, subjectId = "c910-physics"): Exam {
   const rng = seeded(`${board}-${year}-${subjectId}`);
-  const pool = QUESTIONS.filter((q) => q.subjectId === subjectId && q.version === "bn" && q.verified);
-  const ids = rng.shuffle(pool.length >= 10 ? pool : physicsPool).slice(0, 25).map((q) => q.id);
+  const all = QUESTIONS.filter((q) => q.subjectId === subjectId && q.version === "bn" && q.verified);
+  // Questions that appeared on this board that year come first, then the rest of the subject in board style.
+  const pool = [...rng.shuffle(all.filter((q) => q.board?.board === board && q.board.year === year)), ...rng.shuffle(all.filter((q) => !(q.board?.board === board && q.board.year === year)))];
+  const ids = (pool.length ? pool : physicsPool).slice(0, 25).map((q) => q.id);
   const b = boardById.get(board)!;
   return {
     id: `bp-${board}-${year}-${subjectId}`,
@@ -209,6 +211,31 @@ export const LIVE_EXAMS: LiveExam[] = [
     status: "upcoming",
     free: true,
   },
+  // LIV-01: every class has its own weekly test on Friday.
+  ...([
+    ["live-c5-43", 5, "c5-math", "পঞ্চম শ্রেণি সাপ্তাহিক মডেল টেস্ট — গণিত", "Class 5 weekly model test — Mathematics", "10:00", 9_840],
+    ["live-c6-43", 6, "c6-science", "ষষ্ঠ শ্রেণি সাপ্তাহিক মডেল টেস্ট — বিজ্ঞান", "Class 6 weekly model test — Science", "10:30", 11_270],
+    ["live-c7-43", 7, "c7-math", "সপ্তম শ্রেণি সাপ্তাহিক মডেল টেস্ট — গণিত", "Class 7 weekly model test — Mathematics", "11:00", 10_415],
+    ["live-c8-43", 8, "c8-science", "অষ্টম শ্রেণি সাপ্তাহিক মডেল টেস্ট — বিজ্ঞান", "Class 8 weekly model test — Science", "11:30", 12_960],
+    ["live-hsc-43", 11, "hsc-physics", "এইচএসসি সাপ্তাহিক মডেল টেস্ট — পদার্থবিজ্ঞান", "HSC weekly model test — Physics", "20:30", 22_310],
+    ["live-hsc-42", 11, "hsc-ict", "এইচএসসি সাপ্তাহিক মডেল টেস্ট — আইসিটি", "HSC weekly model test — ICT", "20:30", 20_870],
+  ] as const).map(([id, cls, subject, bn, en, time, registered], i): LiveExam => ({
+    id,
+    kind: "live",
+    title: { bn, en },
+    classLevel: cls,
+    subjectIds: [subject],
+    questionIds: pickIds(id, [subject], 20),
+    minutes: 20,
+    marksPerQuestion: 1,
+    negativeMarking: cls >= 9 ? 0.25 : 0,
+    createdAt: daysAgo(2),
+    startsAt: at(id === "live-hsc-42" ? nextFriday - 7 : nextFriday, time),
+    lateJoinMinutes: 10,
+    registered,
+    status: id === "live-hsc-42" ? "published" : "upcoming",
+    free: true,
+  })),
   {
     id: "live-40",
     kind: "live",
@@ -266,6 +293,11 @@ for (const e of [...MODEL_TESTS, ...LIVE_EXAMS]) e.minutes = Math.min(e.minutes,
 export const liveById = new Map(LIVE_EXAMS.map((e) => [e.id, e]));
 
 /** The routine for the coming weeks (LIV-02). */
+/** LIV-02: a month of Friday tests for a class, taking its subjects in turn. */
+export function routineFor(subjectIds: ID[], time = "20:00"): { date: string; subjectId: ID; kind: "live" }[] {
+  return Array.from({ length: 5 }, (_, i) => ({ date: at(nextFriday + i * 7, time), subjectId: subjectIds[i % Math.max(1, subjectIds.length)], kind: "live" as const })).filter((r) => r.subjectId);
+}
+
 export const LIVE_ROUTINE: { date: string; subjectId: ID; kind: "live" | "scholarship" }[] = [
   { date: at(nextFriday, "20:00"), subjectId: "c910-chemistry", kind: "live" },
   { date: at(nextFriday + 7, "20:00"), subjectId: "c910-biology", kind: "live" },

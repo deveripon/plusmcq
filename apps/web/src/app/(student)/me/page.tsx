@@ -11,12 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function MePage() {
-  const [me, badges, mastery] = await Promise.all([api.account.me(), api.game.badges(), api.progress.mastery()]);
-  const answered = mastery.reduce((s, m) => s + m.answered, 0);
-  const correct = mastery.reduce((s, m) => s + m.correct, 0);
+  const [me, badges, session] = await Promise.all([api.account.me(), api.game.badges(), api.account.session()]);
   return (
     <Screen>
-      <MeView school={me.schoolId ? schoolById.get(me.schoolId) : undefined} badges={badges} answered={answered} accuracy={answered ? correct / answered : 0} joinedAt={me.joinedAt} />
+      <MeView school={me.schoolId ? schoolById.get(me.schoolId) : undefined} badges={badges} joinedAt={me.joinedAt} studentId={session.kind === "new" ? `${me.id}:${session.createdAt}` : me.id} certificates={!session.fresh} />
     </Screen>
   );
 }

@@ -1,4 +1,11 @@
 import type { Board, Difficulty, Question, QuestionTag, StemSet } from "@plusmcq/contracts";
+import { MATH_QUESTIONS } from "./bank/math";
+import { SCIENCE_QUESTIONS } from "./bank/science";
+import { SOCIAL_QUESTIONS } from "./bank/social";
+import { ICT_QUESTIONS } from "./bank/ict";
+import { LANGUAGE_QUESTIONS } from "./bank/language";
+import { englishTwins } from "./bank/twins";
+import { FIGURE_QUESTIONS } from "./bank/figures";
 
 /**
  * Seed question bank. Every item follows the MCQ Software Model fields:
@@ -84,7 +91,7 @@ export const STEM_SETS: StemSet[] = [
   },
 ];
 
-export const QUESTIONS: Question[] = [
+const BASE: Question[] = [
   // ======================= Physics · Chapter 1 =======================
   q({ id: "phy-001", topic: `${P}-ch1-t1`, stem: "নিচের কোনটি মৌলিক রাশি?", options: ["বল", "ত্বরণ", "তড়িৎ প্রবাহ", "কাজ"], answer: 2, difficulty: "easy", tag: "memory",
     explanation: "SI পদ্ধতিতে সাতটি মৌলিক রাশি: দৈর্ঘ্য, ভর, সময়, তাপমাত্রা, তড়িৎ প্রবাহ, দীপন তীব্রতা ও পদার্থের পরিমাণ। বল, ত্বরণ ও কাজ এগুলো থেকে গঠিত বলে এরা লব্ধ রাশি।",
@@ -323,23 +330,23 @@ export const QUESTIONS: Question[] = [
     explanation: "Sodium gives one electron to chlorine, forming $\\text{Na}^+$ and $\\text{Cl}^-$ ions held together by an ionic bond.", board: ["jashore", 2024] }),
 
   // ======================= Classes 5–8 =======================
-  q({ id: "c8-sci-001", topic: "c8-science-ch1-t1", stem: "যে প্রক্রিয়ায় সবুজ উদ্ভিদ সূর্যালোকের সাহায্যে খাদ্য তৈরি করে তাকে কী বলে?", options: ["শ্বসন", "সালোকসংশ্লেষণ", "প্রস্বেদন", "অভিস্রবণ"], answer: 1, difficulty: "easy", tag: "memory",
+  q({ id: "c8-sci-001", topic: "c8-science-ch4-t1", stem: "যে প্রক্রিয়ায় সবুজ উদ্ভিদ সূর্যালোকের সাহায্যে খাদ্য তৈরি করে তাকে কী বলে?", options: ["শ্বসন", "সালোকসংশ্লেষণ", "প্রস্বেদন", "অভিস্রবণ"], answer: 1, difficulty: "easy", tag: "memory",
     explanation: "সবুজ উদ্ভিদ ক্লোরোফিলের সাহায্যে সূর্যালোক, পানি ও কার্বন ডাইঅক্সাইড থেকে শর্করা তৈরি করে। এই প্রক্রিয়াকে সালোকসংশ্লেষণ বলে।" }),
-  q({ id: "c8-sci-002", topic: "c8-science-ch2-t1", stem: "লিটমাস কাগজ কোন দ্রবণে লাল হয়?", options: ["এসিড", "ক্ষার", "লবণ পানি", "চিনির দ্রবণ"], answer: 0, difficulty: "easy", tag: "conceptual",
+  q({ id: "c8-sci-002", topic: "c8-science-ch10-t1", stem: "লিটমাস কাগজ কোন দ্রবণে লাল হয়?", options: ["এসিড", "ক্ষার", "লবণ পানি", "চিনির দ্রবণ"], answer: 0, difficulty: "easy", tag: "conceptual",
     explanation: "নীল লিটমাস কাগজ এসিডে লাল হয় এবং লাল লিটমাস ক্ষারে নীল হয়।" }),
-  q({ id: "c8-math-001", topic: "c8-math-ch2-t1", stem: "একটি আয়তক্ষেত্রের দৈর্ঘ্য $8\\ \\text{cm}$ ও প্রস্থ $5\\ \\text{cm}$ হলে এর ক্ষেত্রফল কত?", options: ["$13\\ \\text{cm}^2$", "$26\\ \\text{cm}^2$", "$40\\ \\text{cm}^2$", "$80\\ \\text{cm}^2$"], answer: 2, difficulty: "easy", tag: "formula",
+  q({ id: "c8-math-001", topic: "c8-math-ch3-t1", stem: "একটি আয়তক্ষেত্রের দৈর্ঘ্য $8\\ \\text{cm}$ ও প্রস্থ $5\\ \\text{cm}$ হলে এর ক্ষেত্রফল কত?", options: ["$13\\ \\text{cm}^2$", "$26\\ \\text{cm}^2$", "$40\\ \\text{cm}^2$", "$80\\ \\text{cm}^2$"], answer: 2, difficulty: "easy", tag: "formula",
     explanation: "আয়তক্ষেত্রের ক্ষেত্রফল = দৈর্ঘ্য × প্রস্থ $= 8 \\times 5 = 40\\ \\text{cm}^2$। $26$ হলো পরিসীমা।", trap: "পরিসীমা ($2(a+b)$) আর ক্ষেত্রফল ($ab$) আলাদা।" }),
-  q({ id: "c8-math-002", topic: "c8-math-ch3-t1", stem: "$(a + b)^2$ এর বিস্তৃতি কোনটি?", options: ["$a^2 + b^2$", "$a^2 + 2ab + b^2$", "$a^2 - 2ab + b^2$", "$a^2 + ab + b^2$"], answer: 1, difficulty: "easy", tag: "formula",
+  q({ id: "c8-math-002", topic: "c8-math-ch4-t1", stem: "$(a + b)^2$ এর বিস্তৃতি কোনটি?", options: ["$a^2 + b^2$", "$a^2 + 2ab + b^2$", "$a^2 - 2ab + b^2$", "$a^2 + ab + b^2$"], answer: 1, difficulty: "easy", tag: "formula",
     explanation: "$(a + b)^2 = (a + b)(a + b) = a^2 + 2ab + b^2$।", trap: "$a^2 + b^2$ লিখলে মাঝের $2ab$ বাদ পড়ে যায়।" }),
   q({ id: "c6-math-001", topic: "c6-math-ch1-t1", stem: "১২ ও ১৮ এর গ.সা.গু কত?", options: ["৩", "৬", "৩৬", "২১৬"], answer: 1, difficulty: "easy", tag: "formula",
     explanation: "১২ এর গুণনীয়ক: ১, ২, ৩, ৪, ৬, ১২। ১৮ এর গুণনীয়ক: ১, ২, ৩, ৬, ৯, ১৮। সবচেয়ে বড় সাধারণ গুণনীয়ক ৬। ৩৬ হলো ল.সা.গু।" }),
   q({ id: "c6-sci-001", topic: "c6-science-ch2-t1", stem: "পদার্থের কয়টি অবস্থা আমরা সাধারণত দেখি?", options: ["২টি", "৩টি", "৪টি", "৫টি"], answer: 1, difficulty: "easy", tag: "memory",
     explanation: "দৈনন্দিন জীবনে আমরা পদার্থের তিনটি অবস্থা দেখি: কঠিন, তরল ও বায়বীয়।" }),
-  q({ id: "c5-sci-001", topic: "c5-science-ch2-t1", stem: "স্বাভাবিক বায়ুচাপে বিশুদ্ধ পানি কত ডিগ্রি সেলসিয়াস তাপমাত্রায় ফোটে?", options: ["০°C", "৫০°C", "১০০°C", "২১২°C"], answer: 2, difficulty: "easy", tag: "memory",
+  q({ id: "c5-sci-001", topic: "c5-science-ch5-t1", stem: "স্বাভাবিক বায়ুচাপে বিশুদ্ধ পানি কত ডিগ্রি সেলসিয়াস তাপমাত্রায় ফোটে?", options: ["০°C", "৫০°C", "১০০°C", "২১২°C"], answer: 2, difficulty: "easy", tag: "memory",
     explanation: "স্বাভাবিক বায়ুচাপে বিশুদ্ধ পানির স্ফুটনাঙ্ক ১০০°C। ২১২ হলো ফারেনহাইট স্কেলে একই তাপমাত্রা।" }),
-  q({ id: "c5-math-001", topic: "c5-math-ch1-t1", stem: "৪৮০ ÷ ১২ = ?", options: ["৩০", "৪০", "৪৮", "৩৬"], answer: 1, difficulty: "easy", tag: "formula",
+  q({ id: "c5-math-001", topic: "c5-math-ch2-t1", stem: "৪৮০ ÷ ১২ = ?", options: ["৩০", "৪০", "৪৮", "৩৬"], answer: 1, difficulty: "easy", tag: "formula",
     explanation: "১২ × ৪০ = ৪৮০, তাই ৪৮০ ÷ ১২ = ৪০।" }),
-  q({ id: "c7-eng-001", topic: "c7-english-ch1-t1", version: "en", stem: "The plural of ‘child’ is—", options: ["childs", "childes", "children", "childrens"], answer: 2, difficulty: "easy", tag: "memory",
+  q({ id: "c7-eng-001", topic: "c7-english-ch4-t1", version: "en", stem: "The plural of ‘child’ is—", options: ["childs", "childes", "children", "childrens"], answer: 2, difficulty: "easy", tag: "memory",
     explanation: "‘Child’ has an irregular plural: children." }),
 
   // ======================= HSC =======================
@@ -357,7 +364,18 @@ export const QUESTIONS: Question[] = [
     explanation: "$v^2 = u^2 - 2as \\Rightarrow 0 = 400 - 8s \\Rightarrow s = 50\\ \\text{m}$।", source: "ai", verified: false }),
   q({ id: "draft-chem-001", topic: `${C}-ch6-t2`, stem: "$18\\ \\text{g}$ পানিতে কতটি অণু আছে?", options: ["$6.022 \\times 10^{22}$", "$6.022 \\times 10^{23}$", "$1.2 \\times 10^{24}$", "$18 \\times 10^{23}$"], answer: 1, difficulty: "medium", tag: "formula",
     explanation: "পানির মোলার ভর $18\\ \\text{g mol}^{-1}$, তাই $18\\ \\text{g} = 1$ মোল $= 6.022 \\times 10^{23}$টি অণু।", source: "ai", verified: false }),
+
+  // ======================= Bank: every class, both versions =======================
+  ...MATH_QUESTIONS,
+  ...SCIENCE_QUESTIONS,
+  ...SOCIAL_QUESTIONS,
+  ...ICT_QUESTIONS,
+  ...LANGUAGE_QUESTIONS,
+  ...FIGURE_QUESTIONS,
 ];
+
+/** The bank, with the English version of each science question beside its Bangla original (SYL-04). */
+export const QUESTIONS: Question[] = [...BASE, ...englishTwins(BASE)];
 
 export const questionById = new Map(QUESTIONS.map((x) => [x.id, x]));
 export const stemSetById = new Map(STEM_SETS.map((s) => [s.id, s]));

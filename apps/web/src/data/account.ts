@@ -1,11 +1,14 @@
 import type { Bilingual, Device } from "@plusmcq/contracts";
 import { daysAgo, at } from "@/lib/time";
 
+/** Where the demo student is already signed in: three devices, the most an account can have (ACC-04). */
 export const DEVICES: Device[] = [
-  { id: "dev-1", label: "Redmi 12C", kind: "android", browser: "Chrome 141", lastActive: new Date().toISOString(), current: true, city: "Dhaka" },
+  { id: "dev-1", label: "Redmi 12C", kind: "android", browser: "PLUS-MCQ app", lastActive: daysAgo(0, "07:15"), current: false, city: "Dhaka" },
   { id: "dev-2", label: "Family laptop", kind: "desktop", browser: "Edge 141 · Windows 11", lastActive: daysAgo(2, "21:40"), current: false, city: "Dhaka" },
   { id: "dev-3", label: "Ammu's phone", kind: "android", browser: "PLUS-MCQ app", lastActive: daysAgo(6, "19:10"), current: false, city: "Dhaka" },
 ];
+
+export const MAX_DEVICES = 3;
 
 export type NotificationKind = "streak" | "live" | "result" | "review" | "parent" | "billing" | "badge" | "battle";
 
@@ -33,7 +36,7 @@ export const NOTIFICATIONS: AppNotification[] = [
 export const NOTIFICATION_PREFS = {
   streakReminder: { on: true, time: "19:30" },
   targetReminder: { on: true, time: "21:00" },
-  liveReminders: { on: true, minutesBefore: 15 },
+  liveReminders: { on: true, minutesBefore: 30 },
   resultAlerts: true,
   battleInvites: true,
   reviewDue: true,

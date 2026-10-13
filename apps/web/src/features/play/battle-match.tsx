@@ -29,13 +29,21 @@ const SECONDS = 10;
  * A 1 v 1 battle (BTL-01, 02, 04, 05, 06). In the prototype the opponent is simulated from
  * a classmate's profile; the server version pairs two students over a WebSocket.
  */
-export function BattleMatch({ questions, opponent }: { questions: Question[]; opponent: { name: string; seed: string; rating: number; schoolName?: string } }) {
+export function BattleMatch({ questions, opponent: human, subjectId, room, waitSeconds }: { questions: Question[]; opponent: { name: string; seed: string; rating: number; schoolName?: string }; subjectId: string; room?: string; waitSeconds: number }) {
   const c = useCopy(battleCopy);
   const { fmt } = usePrefs();
   const name = useAccount((s) => s.profile.displayName);
   const seed = useAccount((s) => s.profile.avatarSeed);
-  const rating = useAccount((s) => s.battleRating);
+  const overall = useAccount((s) => s.battleRating);
+  const ratings = useAccount((s) => s.battleRatings);
   const adjust = useAccount((s) => s.adjustRating);
+  const recordBattle = useProgress((s) => s.recordBattle);
+  // BTL-05: each subject has its own rating.
+  const rating = ratings[subjectId] ?? overall;
+  const [waited, setWaited] = useState(0);
+  const [bot, setBot] = useState(false);
+  const [offerBot, setOfferBot] = useState(false);
+  const opponent = bot ? { name: c.botName, seed: "plus-practice-bot", rating, schoolName: c.botNote } : human;
   const recordAnswer = useProgress((s) => s.recordAnswer);
   const [phase, setPhase] = useState<Phase>("matching");
   const [index, setIndex] = useState(0);
@@ -50,13 +58,22 @@ export function BattleMatch({ questions, opponent }: { questions: Question[]; op
     const rng = seeded(`bot-${opponent.seed}`);
     return questions.map(() => ({ correct: rng.chance(0.68), afterMs: rng.int(2500, 8500) }));
   }, [questions, opponent.seed]);
+
+  // BTL-02: count the wait; a real classmate turns up at `waitSeconds`, and after 15 seconds the bot is offered.
+  const waitedRef = useRef(0);
+  useEffect(() => {
+    if (phase !== "matching" || bot) return;
+    const id = setInterval(() => {
+      waitedRef.current += 1;
+      setWaited(waitedRef.current);
+      if (waitedRef.current >= waitSeconds) setPhase("intro");
+      else if (waitedRef.current >= 15) setOfferBot(true);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase, bot, waitSeconds]);
   const q = questions[index];
 
   useEffect(() => {
-    if (phase === "matching") {
-      const id = setTimeout(() => setPhase("intro"), 2200);
-      return () => clearTimeout(id);
-    }
     if (phase === "intro") {
       const id = setTimeout(() => {
         setLeft(SECONDS);
@@ -114,7 +131,10 @@ export function BattleMatch({ questions, opponent }: { questions: Question[]; op
   const delta = Math.round(24 * (outcome - expected));
 
   useEffect(() => {
-    if (phase === "done") adjust(delta);
+    if (phase !== "done") return;
+    // Bot games are practice: they count as a played set but leave the rating alone.
+    if (!bot) adjust(delta, subjectId);
+    recordBattle(!bot && outcome === 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -137,7 +157,33 @@ export function BattleMatch({ questions, opponent }: { questions: Question[]; op
                 ))}
                 <UserAvatar seed={seed} name={name} size="xl" />
               </div>
-              <p className="mt-6 text-lg font-medium">{c.searching}</p>
+              <p className="mt-6 text-lg font-medium">{room ? fill(c.joinedRoom, { name: human.name }) : c.searching}</p>
+              {!room && (
+                <>
+                  <p className="mt-1 text-[14px] text-muted-foreground">{fill(c.searchingNear, { r: fmt.num(rating) })}</p>
+                  <p className="num mt-2 text-sm font-semibold">{fill(c.waitSeconds, { n: fmt.num(waited) })}</p>
+                </>
+              )}
+              {offerBot && (
+                <div className="mx-auto mt-6 max-w-xs rounded-2xl bg-card p-4 text-left ring-1 ring-border">
+                  <p className="font-semibold">{c.noOneYet}</p>
+                  <p className="mt-1 text-[13.5px] text-muted-foreground">{c.noOneYetBody}</p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button
+                      size="lg"
+                      onClick={() => {
+                        setBot(true);
+                        setPhase("intro");
+                      }}
+                    >
+                      {c.playBot}
+                    </Button>
+                    <Button size="lg" variant="secondary" onClick={() => setOfferBot(false)}>
+                      {c.keepWaiting}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-md">
@@ -190,7 +236,11 @@ export function BattleMatch({ questions, opponent }: { questions: Question[]; op
           <p className="num display-tight mt-4 text-[3rem] leading-none font-semibold">
             {fmt.num(myScore)} <span className="text-muted-foreground">–</span> {fmt.num(theirScore)}
           </p>
-          <p className={cn("num mt-3 inline-block rounded-full px-3 py-1 font-semibold", delta >= 0 ? "bg-brand-soft text-brand-ink" : "bg-coral-soft text-coral-ink")}>{fill(c.ratingChange, { d: `${delta >= 0 ? "+" : "−"}${fmt.num(Math.abs(delta))}` })}</p>
+          {bot ? (
+            <p className="mt-3 text-[14px] text-muted-foreground">{c.botNote}</p>
+          ) : (
+            <p className={cn("num mt-3 inline-block rounded-full px-3 py-1 font-semibold", delta >= 0 ? "bg-brand-soft text-brand-ink" : "bg-coral-soft text-coral-ink")}>{fill(c.ratingChange, { d: `${delta >= 0 ? "+" : "−"}${fmt.num(Math.abs(delta))}` })}</p>
+          )}
           <button type="button" onClick={() => toast.success(c.blocked)} className="mx-auto mt-8 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive">
             <Ban className="size-4" />
             {c.block} {opponent.name}

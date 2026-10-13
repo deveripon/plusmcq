@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bookmark, BookmarkCheck, Check, Clock3, Flag, Lightbulb, MoreHorizontal, NotebookPen, Volume2, VolumeX, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, Clock3, Flag, Lightbulb, Lock, MoreHorizontal, NotebookPen, StickyNote, Volume2, VolumeX, X } from "lucide-react";
 import type { Question, StemSet } from "@plusmcq/contracts";
 import { FocusFrame, SegmentProgress } from "@/components/app/focus-frame";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,14 @@ import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { api } from "@/services";
 import type { PracticeSet } from "@/services";
-import { useProgress } from "@/stores/progress-store";
+import { DAILY_BONUS, useProgress } from "@/stores/progress-store";
+import { useEntitlements } from "@/lib/entitlements";
+import { optionOrderFor } from "@/lib/option-order";
+import { dayKey } from "@/lib/day";
+import { Emoji3D } from "@/components/media/emoji-3d";
+import { ForwardLink } from "@/components/shared/nav-link";
+import { ParentGateScreen, useParentGate } from "@/features/shell/parent-gate";
+
 import { useSessions } from "@/stores/session-store";
 import { QuestionView } from "@/features/question/question-view";
 import { ExplanationPanel } from "@/features/question/explanation-panel";
@@ -42,7 +49,7 @@ const KEYS: Record<string, number> = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 
  * One-question-at-a-time practice with instant feedback (PRC-01…07, QST-05).
  * Progress is kept per set in the session store, so a reload or lost signal resumes the set.
  */
-export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: PracticeSet; sessionKey: string; xpMultiplier?: number }) {
+export function PracticePlayer({ set, sessionKey, xpMultiplier = 1, seed = "", href, chapterId }: { set: PracticeSet; sessionKey: string; xpMultiplier?: number; seed?: string; href?: string; chapterId?: string }) {
   const c = useCopy(practiceCopy);
   const qc = useCopy(questionCopy);
   const fmt = useFormat();
@@ -57,6 +64,9 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
   const goTo = useSessions((s) => s.goTo);
   const discard = useSessions((s) => s.discard);
   const { speak, stop, speaking, supported: canSpeak } = useReadAloud();
+  const ent = useEntitlements();
+  const parentGate = useParentGate("practice");
+  const [parentPassed, setParentPassed] = useState(false);
 
   const [questions, setQuestions] = useState<Question[]>(set.questions);
   const stemSets = useMemo(() => new Map<string, StemSet>(set.stemSets.map((s) => [s.id, s])), [set.stemSets]);
@@ -82,7 +92,7 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
     if (useSessions.persist.hasHydrated()) restore();
     function restore() {
       const existing = useSessions.getState().sessions[sessionKey];
-      const s = startSession({ key: sessionKey, kind: "practice", questionIds: set.questions.map((x) => x.id) });
+      const s = startSession({ key: sessionKey, kind: "practice", questionIds: set.questions.map((x) => x.id), href, title: set.title, chapterId });
       const restored: Record<string, Answer> = {};
       for (const [id, a] of Object.entries(s.answers)) restored[id] = { choice: a.choice, ms: a.ms, xp: 0, hinted: false };
       if (existing && Object.keys(restored).length > 0 && !existing.submittedAt) {
@@ -109,7 +119,8 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
     (option: number) => {
       if (!q || answers[q.id]) return;
       const ms = Date.now() - shownAt.current;
-      const outcome = recordAnswer(q, option, ms, set.mode, xpMultiplier * (hintOpen ? 0.5 : 1));
+      // AIX-01: a hint costs nothing.
+      const outcome = recordAnswer(q, option, ms, set.mode, xpMultiplier);
       const next: Answer = { choice: option, ms, xp: outcome.xp, hinted: hintOpen };
       setAnswers((a) => ({ ...a, [q.id]: next }));
       saveAnswer(sessionKey, q.id, { choice: option, ms, checked: true });
@@ -136,8 +147,24 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
       setDone(true);
       useSessions.getState().submit(sessionKey);
       window.scrollTo({ top: 0 });
+      // The set counts towards the streak, the daily challenge and the speed badge (STK-01, STK-03, BDG-04).
+      const list = Object.entries(answers);
+      const correct = questions.filter((x) => answers[x.id]?.choice === x.answer).length;
+      const ms = list.reduce((sum, [, a]) => sum + a.ms, 0);
+      const hard = questions.filter((x) => x.difficulty === "hard").length;
+      const easy = questions.filter((x) => x.difficulty === "easy").length;
+      const progress = useProgress.getState();
+      const before = progress.counters.speedSets;
+      const r = progress.finishSet({ kind: set.mode, total: questions.length, correct, ms, difficulty: hard > easy ? "hard" : easy > questions.length / 2 ? "easy" : "medium" });
+      if (set.mode === "daily") {
+        progress.completeDailyChallenge(dayKey());
+        toast.success(fill(c.dailyDoneToast, { xp: fmt.num(DAILY_BONUS) }));
+      }
+      if (r.repaired) toast.success(c.streakBack);
+      else if (r.extended) toast.success(fill(c.streakUp, { n: fmt.num(r.streak) }));
+      if (r.speed && useProgress.getState().counters.speedSets > before) toast(c.speedToast);
     }
-  }, [index, questions.length, goTo, sessionKey]);
+  }, [index, questions, answers, goTo, sessionKey, set.mode, c, fmt]);
 
   const addSimilar = useCallback(async () => {
     if (!q) return;
@@ -162,6 +189,37 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [choose, next, revealed, done]);
+
+  // PRC-01: the free plan's daily question limit, from the one entitlements table (PLA-06).
+  const overLimit = !done && q && !answers[q.id] && ent.leftToday === 0;
+  if (overLimit) {
+    return (
+      <FocusFrame closeHref={set.backHref} closeLabel={c.close}>
+        <div className="mx-auto max-w-sm py-16 text-center">
+          <Emoji3D name="hourglass-done" size={88} className="mx-auto" />
+          <p className="mt-4 text-xl font-semibold">{c.limitTitle}</p>
+          <p className="mt-2 text-muted-foreground">{fill(c.limitBody, { n: fmt.num(ent.dailyPracticeLimit ?? 0) })}</p>
+          <div className="mt-6 grid gap-2">
+            <Button asChild size="xl">
+              <ForwardLink href="/plans">{c.getPlus}</ForwardLink>
+            </Button>
+            <Button asChild size="xl" variant="ghost">
+              <ForwardLink href={set.backHref}>{c.limitLater}</ForwardLink>
+            </Button>
+          </div>
+        </div>
+      </FocusFrame>
+    );
+  }
+
+  // PAR-07: the parent's daily time limit, checked before a new set starts.
+  if (parentGate && !parentPassed && !done && Object.keys(answers).length === 0) {
+    return (
+      <FocusFrame closeHref={set.backHref} closeLabel={c.close}>
+        <ParentGateScreen feature="practice" gate={parentGate} back={set.backHref} onPass={() => setParentPassed(true)} />
+      </FocusFrame>
+    );
+  }
 
   if (!q && !done) {
     return (
@@ -209,6 +267,8 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
   const stemFirst = stemSet ? questions.findIndex((x) => x.id === stemSet.questionIds[0]) + 1 : undefined;
   const isCorrect = answer?.choice === q.answer;
   const saved = Boolean(bookmarks[q.id]);
+  const note = bookmarks[q.id]?.note;
+  const order = seed ? optionOrderFor(q, seed) : undefined;
   const progressItems = questions.map((x) => {
     const a = answers[x.id];
     if (!a) return "pending" as const;
@@ -244,7 +304,19 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
             </motion.div>
           ) : (
             <motion.div key="before" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1">
-              <ToolButton onClick={() => setHintOpen((h) => !h)} active={hintOpen} disabled={!q.hint} label={qc.hint} icon={<Lightbulb />} />
+              <ToolButton
+                onClick={() => {
+                  if (!ent.isPlus) {
+                    toast(qc.hintPlus, { action: { label: qc.seePlans, onClick: () => router.push("/plans") } });
+                    return;
+                  }
+                  setHintOpen((h) => !h);
+                }}
+                active={hintOpen}
+                disabled={!q.hint}
+                label={qc.hint}
+                icon={ent.isPlus || !q.hint ? <Lightbulb /> : <Lock />}
+              />
               {canSpeak && <ToolButton onClick={() => (speaking ? stop() : speak(q))} active={speaking} label={speaking ? qc.stopReading : qc.readAloud} icon={speaking ? <VolumeX /> : <Volume2 />} />}
               <ToolButton
                 onClick={() => {
@@ -287,7 +359,16 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={q.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
             <div className="rounded-3xl bg-paper p-4 ring-1 ring-paper-line sm:p-6">
-              <QuestionView question={q} number={index + 1} stemSet={stemSet} stemFirstNumber={stemFirst} choice={answer?.choice ?? null} revealed={revealed} onChoose={choose} />
+              {note && (
+                <div className="mb-3 flex gap-2 rounded-xl bg-marigold-soft px-3 py-2 font-sans text-[14px] text-marigold-ink">
+                  <StickyNote className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <p>
+                    <span className="font-semibold">{qc.yourNote}: </span>
+                    {note}
+                  </p>
+                </div>
+              )}
+              <QuestionView question={q} number={index + 1} stemSet={stemSet} stemFirstNumber={stemFirst} choice={answer?.choice ?? null} revealed={revealed} onChoose={choose} optionOrder={order} />
               <AnimatePresence>
                 {hintOpen && !revealed && q.hint && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
@@ -304,7 +385,7 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
             </div>
             {revealed && (
               <motion.div ref={panelRef} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, type: "spring", stiffness: 300, damping: 30 }} className="mt-4 scroll-mt-20">
-                <ExplanationPanel question={q} choice={answer?.choice ?? null} onSimilar={addSimilar} />
+                <ExplanationPanel question={q} choice={answer?.choice ?? null} onSimilar={addSimilar} optionOrder={order} />
               </motion.div>
             )}
           </motion.div>

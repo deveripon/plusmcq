@@ -12,11 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SearchPage() {
   const [c, me] = await Promise.all([getCopy(searchCopy), api.account.me()]);
-  const [questions, subjects] = await Promise.all([api.questions.search({ verified: true }), api.catalog.subjectsFor(me.classLevel, me.group)]);
+  const subjects = await api.catalog.subjectsFor(me.classLevel, me.group);
   return (
     <Screen>
       <PageHeader title={c.title} />
-      <SearchView questions={questions} subjects={subjects.filter((s) => questions.some((q) => q.subjectId === s.id))} />
+      <SearchView subjects={subjects} version={me.version} />
     </Screen>
   );
 }

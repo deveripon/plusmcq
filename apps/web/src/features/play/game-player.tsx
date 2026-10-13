@@ -29,12 +29,16 @@ interface Played {
  * Survival, speed challenge, rapid fire and chapter boss (GMD-01…04) share one engine;
  * each mode only changes the rules for lives, clocks and when the game ends.
  */
-export function GamePlayer({ mode, pool, subtitle }: { mode: GameModeDef; pool: Question[]; subtitle?: string }) {
+export function GamePlayer({ mode, pool, subtitle, chapterId }: { mode: GameModeDef; pool: Question[]; subtitle?: string; chapterId?: string }) {
   const c = useCopy(playCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
   const recordAnswer = useProgress((s) => s.recordAnswer);
   const awardBonus = useProgress((s) => s.awardBonus);
+  const recordBest = useProgress((s) => s.recordBest);
+  const beatBoss = useProgress((s) => s.beatBoss);
+  const finishSet = useProgress((s) => s.finishSet);
+  const [best, setBest] = useState(false);
 
   const total = mode.id === "boss" || mode.id === "speed" ? Math.min(mode.questions ?? 15, pool.length) : Infinity;
   const [phase, setPhase] = useState<Phase>(mode.id === "boss" || mode.id === "survival" ? "playing" : "ready");
@@ -85,13 +89,19 @@ export function GamePlayer({ mode, pool, subtitle }: { mode: GameModeDef; pool: 
   const finish = useCallback(
     (final: Played[]) => {
       setPhase("done");
-      const won = mode.id === "boss" ? final.filter((p) => p.correct).length / final.length >= 0.8 : true;
+      const right = final.filter((p) => p.correct).length;
+      const won = mode.id === "boss" ? right / Math.max(1, final.length) >= 0.8 : true;
       const bonus = won ? 30 : 0;
-      if (bonus) awardBonus(bonus);
+      if (bonus) awardBonus(bonus, mode.id === "boss" ? "boss" : "game", mode.id === "boss" && subtitle ? `Chapter boss: ${subtitle}` : undefined);
       setXp((x) => x + bonus);
+      // GMD-05: the best score per mode; survival counts questions survived, the others right answers.
+      setBest(recordBest(mode.id, mode.id === "survival" ? final.length : right));
+      // GMD-03: beating the boss marks the chapter Mastered.
+      if (mode.id === "boss" && won && chapterId) beatBoss(chapterId);
+      finishSet({ kind: `game-${mode.id}`, total: final.length, correct: right, ms: Date.now() - startedAt.current, difficulty: mode.id === "boss" ? "hard" : "medium" });
       haptic(won ? "success" : "warn");
     },
-    [mode.id, awardBonus],
+    [mode.id, awardBonus, recordBest, beatBoss, finishSet, chapterId, subtitle],
   );
 
   const answer = useCallback(
@@ -170,6 +180,8 @@ export function GamePlayer({ mode, pool, subtitle }: { mode: GameModeDef; pool: 
             <Emoji3D name="glowing-star" size={20} />
             {fill(c.xpWon, { n: fmt.num(xp) })}
           </p>
+          {best && <p className="mt-3 font-semibold text-primary">{c.newBest}</p>}
+          {mode.id === "boss" && bossWon && <p className="mt-2 text-[14px] text-muted-foreground">{c.chapterMastered}</p>}
           {mode.id === "speed" && correctCount >= 18 && <p className="mt-3 font-semibold text-primary">{c.speedBadge}</p>}
         </div>
         <h2 className="mt-10 mb-3 font-semibold">{c.reviewTitle}</h2>

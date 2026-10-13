@@ -30,22 +30,8 @@ export const teacherById = new Map(TEACHERS.map((t) => [t.id, t]));
 const FIRST = ["Ayaan", "Tahmid", "Nafis", "Sumaiya", "Raisa", "Mahir", "Adiba", "Fariha", "Rafsan", "Tanha", "Sakib", "Nuzhat", "Iftekhar", "Maliha", "Ridwan", "Shreya", "Naim", "Anan", "Jannat", "Rahat", "Tasfia", "Wasif", "Ruponti", "Sajid", "Mithila", "Arnob", "Nabila", "Tanvir", "Sabiha", "Mahdi", "Orin", "Fardin", "Ramisa", "Zahin", "Prova", "Shahriar", "Ayesha", "Eshan", "Muntaha", "Tawhid", "Sanjida", "Rafi"];
 const LAST = ["Rahman", "Hossain", "Islam", "Ahmed", "Chowdhury", "Akter", "Khan", "Sarker", "Das", "Haque", "Karim", "Roy", "Uddin", "Begum"];
 
-export interface OrgStudent {
-  id: ID;
-  name: string;
-  seed: string;
-  batchId: ID;
-  phone: string;
-  guardianPhone: string;
-  accuracy: number;
-  answered: number;
-  streak: number;
-  lastActive: string;
-  homeworkDone: number;
-  homeworkTotal: number;
-  weakChapterId: ID;
-  status: "active" | "invited" | "inactive";
-}
+export type { OrgStudent } from "@/services/api/types";
+import type { OrgStudent } from "@/services/api/types";
 
 export const BATCHES: Batch[] = [
   { id: "b-ssc28-a", name: "SSC 2028 Science — A", classLevel: 9, subjectIds: ["c910-physics", "c910-chemistry", "c910-higher-math"], teacherIds: ["t-rahim", "t-farzana"], studentIds: [], schedule: "Sat · Mon · Wed, 4:00 pm", joinCode: "PSA-9A7K", startedOn: dateKey(-120) },

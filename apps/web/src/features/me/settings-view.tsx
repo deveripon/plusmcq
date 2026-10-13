@@ -14,6 +14,11 @@ import { usePrefs } from "@/components/providers/prefs-provider";
 import { useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { useAccount } from "@/stores/account-store";
+import type { ClassLevel, ExamGoal, Group, Version } from "@plusmcq/contracts";
+import { useBi } from "@/i18n/use-copy";
+import { classLabel, GOAL_LABEL, GROUP_LABEL, VERSION_LABEL } from "@/lib/labels";
+import { goalsFor, optionalChoices } from "@/lib/study-options";
+import { subjectById } from "@/data/subjects";
 import { settingsCopy } from "./settings-copy";
 import { useClientValue } from "@/hooks/use-hydrated";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -34,6 +39,15 @@ export function SettingsView() {
   const extra = useAccount((s) => s.extraTimePct);
   const setExtra = useAccount((s) => s.setExtraTime);
   const signOut = useAccount((s) => s.signOut);
+  const profile = useAccount((s) => s.profile);
+  const setProfile = useAccount((s) => s.setProfile);
+  const bi = useBi();
+  const choices = optionalChoices(profile.classLevel, profile.group);
+  const study = (patch: Parameters<typeof setProfile>[0]) => {
+    setProfile(patch);
+    toast.success(c.studySaved, { duration: 1800 });
+  };
+  const select = "h-10 rounded-xl border border-input bg-card px-3 text-[14.5px]";
   const browserPermission = useClientValue<NotificationPermission | "unsupported">(() => ("Notification" in window ? Notification.permission : "unsupported"), "default");
   const [asked, setAsked] = useState<NotificationPermission | null>(null);
   const permission = asked ?? browserPermission;
@@ -53,6 +67,88 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6 pb-6">
+      {/* ONB-01, ONB-02, SYL-05: the study profile every screen follows. */}
+      <ListGroup title={c.study} footer={c.studySub}>
+        <ListRow
+          title={c.cls}
+          trailing={
+            <select
+              aria-label={c.cls}
+              className={select}
+              value={profile.classLevel}
+              onChange={(e) => {
+                const cls = Number(e.target.value) as ClassLevel;
+                const goals = goalsFor(cls);
+                study({ classLevel: cls, group: cls >= 9 ? (profile.group === "general" ? "science" : profile.group) : "general", goal: goals.includes(profile.goal) ? profile.goal : goals[0], optionalSubjectId: undefined });
+              }}
+            >
+              {([5, 6, 7, 8, 9, 10, 11, 12] as ClassLevel[]).map((n) => (
+                <option key={n} value={n}>
+                  {bi(classLabel(n))}
+                </option>
+              ))}
+            </select>
+          }
+        />
+        {profile.classLevel >= 9 && (
+          <ListRow
+            title={c.group}
+            trailing={
+              <select aria-label={c.group} className={select} value={profile.group} onChange={(e) => study({ group: e.target.value as Group, optionalSubjectId: undefined })}>
+                {(["science", "business", "humanities"] as Group[]).map((g) => (
+                  <option key={g} value={g}>
+                    {bi(GROUP_LABEL[g])}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+        )}
+        <ListRow
+          title={c.versionLabel}
+          trailing={
+            <select aria-label={c.versionLabel} className={select} value={profile.version} onChange={(e) => study({ version: e.target.value as Version })}>
+              {(["bn", "en"] as Version[]).map((v) => (
+                <option key={v} value={v}>
+                  {bi(VERSION_LABEL[v])}
+                </option>
+              ))}
+            </select>
+          }
+        />
+        {choices.length > 0 && (
+          <ListRow
+            title={c.fourth}
+            trailing={
+              <select aria-label={c.fourth} className={select} value={profile.optionalSubjectId ?? ""} onChange={(e) => study({ optionalSubjectId: e.target.value || undefined })}>
+                <option value="">—</option>
+                {choices.map((id) => (
+                  <option key={id} value={id}>
+                    {bi(subjectById.get(id)?.name)}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+        )}
+        <ListRow
+          title={c.goal}
+          trailing={
+            <select aria-label={c.goal} className={select} value={profile.goal} onChange={(e) => study({ goal: e.target.value as ExamGoal })}>
+              {goalsFor(profile.classLevel).map((g) => (
+                <option key={g} value={g}>
+                  {bi(GOAL_LABEL[g])}
+                </option>
+              ))}
+            </select>
+          }
+        />
+        <ListRow
+          title={c.examDate}
+          trailing={<input type="date" aria-label={c.examDate} className={`num ${select}`} value={profile.examDate?.slice(0, 10) ?? ""} onChange={(e) => study({ examDate: e.target.value ? new Date(`${e.target.value}T09:00:00+06:00`).toISOString() : undefined })} />}
+        />
+      </ListGroup>
+
       <ListGroup title={c.language}>
         <div className="space-y-3 px-4 py-3.5">
           <p className="text-[15px]">{c.appLanguage}</p>

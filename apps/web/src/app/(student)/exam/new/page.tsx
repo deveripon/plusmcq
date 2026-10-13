@@ -13,11 +13,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ExamBuilderPage() {
   const [c, me] = await Promise.all([getCopy(examCopy), api.account.me()]);
   const subjects = await api.catalog.subjectsFor(me.classLevel, me.group);
-  const withQuestions = (await Promise.all(subjects.map(async (s) => ((await api.questions.count({ subjectId: s.id, verified: true })) > 4 ? s : null)))).filter(Boolean) as typeof subjects;
+  const withQuestions = (await Promise.all(subjects.map(async (s) => ((await api.questions.count({ subjectId: s.id, verified: true, version: me.version })) > 4 ? s : null)))).filter(Boolean) as typeof subjects;
+  const chapters = (
+    await Promise.all(
+      withQuestions.map(async (s) => {
+        const list = await api.catalog.chapters(s.id);
+        return Promise.all(list.map(async (ch) => ({ ...ch, count: await api.questions.count({ chapterId: ch.id, verified: true, version: me.version }) })));
+      }),
+    )
+  )
+    .flat()
+    .filter((ch) => ch.count > 0);
   return (
     <Screen width="narrow">
       <PageHeader title={c.builderTitle} subtitle={c.builderSub} back="/exams" backLabel={c.hubTitle} />
-      <ExamBuilder subjects={withQuestions} />
+      <ExamBuilder subjects={withQuestions} chapters={chapters} />
     </Screen>
   );
 }

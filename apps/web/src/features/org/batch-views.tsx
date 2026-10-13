@@ -21,7 +21,12 @@ import { fill } from "@/i18n/copy";
 import { cn } from "@/lib/utils";
 import { subjectById } from "@/data/subjects";
 import { chapterById } from "@/data/syllabus";
-import { ORG_QUESTIONS, ORG_STUDENTS } from "@/data/institution";
+import { ORG_QUESTIONS, ORG_STUDENTS, batchById } from "@/data/institution";
+import { subjectsForStudent } from "@/data/subjects";
+import { useAccount } from "@/stores/account-store";
+import { classLabel } from "@/lib/labels";
+import { dateKey } from "@/lib/time";
+import type { ClassLevel } from "@plusmcq/contracts";
 import { orgCopy } from "./copy";
 import { localId } from "@/lib/id";
 
@@ -30,6 +35,7 @@ export function BatchList({ batches, teachers }: { batches: Batch[]; teachers: T
   const c = useCopy(orgCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
+  if (batches.length === 0) return <p className="rounded-2xl bg-muted/60 px-4 py-6 text-center text-[14.5px] text-muted-foreground">{c.noBatches}</p>;
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {batches.map((b) => (
@@ -48,7 +54,7 @@ export function BatchList({ batches, teachers }: { batches: Batch[]; teachers: T
               ))}
             </p>
             <div className="mt-4 flex items-center justify-between">
-              <AvatarStack people={b.teacherIds.map((id) => teachers.find((t) => t.id === id)!).map((t) => ({ seed: t.avatarSeed, name: t.name }))} />
+              <AvatarStack people={b.teacherIds.flatMap((id) => teachers.filter((t) => t.id === id)).map((t) => ({ seed: t.avatarSeed, name: t.name }))} />
               <span className="num text-[13.5px] font-medium">{fill(c.studentsCount, { n: fmt.num(b.studentIds.length) })}</span>
             </div>
           </ForwardLink>
@@ -58,13 +64,113 @@ export function BatchList({ batches, teachers }: { batches: Batch[]; teachers: T
   );
 }
 
+/** BAT-01: a new batch gets its join code at once, so students can join the same day. */
+export function NewBatchButton({ demo }: { demo: boolean }) {
+  const c = useCopy(orgCopy);
+  const bi = useBi();
+  const router = useRouter();
+  const org = useAccount((s) => s.org);
+  const addOrgBatch = useAccount((s) => s.addOrgBatch);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [cls, setCls] = useState<ClassLevel>(9);
+  const [group, setGroup] = useState<"science" | "business" | "humanities">("science");
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [schedule, setSchedule] = useState("");
+  const list = subjectsForStudent(cls, cls >= 9 ? group : "general");
+  const pickClass = (n: ClassLevel) => {
+    setCls(n);
+    setSubjects([]);
+  };
+  const create = () => {
+    if (demo || !org) {
+      toast.success(c.batchCreatedDemo);
+      setOpen(false);
+      return;
+    }
+    const prefix = (org.name.match(/[A-Za-z]/g) ?? ["P", "M"]).slice(0, 3).join("").toUpperCase() || "PMQ";
+    const code = `${prefix}-${cls}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const id = localId("b");
+    addOrgBatch({ id, name: name.trim(), cls, subjects, schedule: schedule.trim() || c.scheduleLater, code, start: dateKey(0) });
+    toast.success(fill(c.batchCreated, { code }));
+    setOpen(false);
+    setName("");
+    setSubjects([]);
+    setSchedule("");
+    // The session cookie updates a moment later; then the server lists the new batch.
+    setTimeout(() => router.push(`/org/batches/${id}`), 700);
+  };
+  return (
+    <>
+      <Button size="lg" className="h-10 rounded-xl" onClick={() => setOpen(true)}>
+        <Plus />
+        {c.newBatch}
+      </Button>
+      <ResponsiveSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={c.newBatch}
+        footer={
+          <Button size="xl" className="w-full" disabled={!name.trim() || subjects.length === 0} onClick={create}>
+            {c.createBatchCta}
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <label className="block">
+            <span className="mb-1.5 block text-[14px] font-medium">{c.batchName}</span>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="SSC 2028 Science — A" className="h-12 text-base" maxLength={48} />
+          </label>
+          <div>
+            <p className="mb-1.5 text-[14px] font-medium">{c.batchClassLabel}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {([5, 6, 7, 8, 9, 10, 11, 12] as ClassLevel[]).map((n) => (
+                <button key={n} type="button" aria-pressed={cls === n} onClick={() => pickClass(n)} className={cn("h-9 rounded-full px-3.5 text-[13.5px] ring-1", cls === n ? "bg-graphite text-background ring-graphite" : "bg-card ring-border")}>
+                  {bi(classLabel(n))}
+                </button>
+              ))}
+            </div>
+          </div>
+          {cls >= 9 && (
+            <div className="flex flex-wrap gap-1.5">
+              {(["science", "business", "humanities"] as const).map((g) => (
+                <button key={g} type="button" aria-pressed={group === g} onClick={() => { setGroup(g); setSubjects([]); }} className={cn("h-9 rounded-full px-3.5 text-[13.5px] ring-1", group === g ? "bg-brand-soft text-brand-ink ring-primary/40" : "bg-card ring-border")}>
+                  {c[`group_${g}`]}
+                </button>
+              ))}
+            </div>
+          )}
+          <div>
+            <p className="mb-1.5 text-[14px] font-medium">{c.batchSubjects}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {list.map((sub) => {
+                const on = subjects.includes(sub.id);
+                return (
+                  <button key={sub.id} type="button" aria-pressed={on} onClick={() => setSubjects(on ? subjects.filter((x) => x !== sub.id) : [...subjects, sub.id])} className={cn("h-9 rounded-full px-3.5 text-[13.5px] ring-1", on ? "bg-graphite text-background ring-graphite" : "bg-card ring-border")}>
+                    {bi(sub.name)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <label className="block">
+            <span className="mb-1.5 block text-[14px] font-medium">{c.batchSchedule}</span>
+            <Input value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="Sat · Mon · Wed, 4:00 pm" className="h-12 text-base" maxLength={40} />
+          </label>
+        </div>
+      </ResponsiveSheet>
+    </>
+  );
+}
+
 /** BAT-04 and the batch hub. */
 export function BatchDetail({ batch, assignments }: { batch: Batch; assignments: Assignment[] }) {
   const c = useCopy(orgCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
   const [open, setOpen] = useState(false);
-  const [own, setOwn] = useState(ORG_QUESTIONS);
+  // A new workspace's batch starts without the demo centre's own questions.
+  const [own, setOwn] = useState(batchById.has(batch.id) ? ORG_QUESTIONS : []);
   const [draft, setDraft] = useState({ stem: "", answer: "" });
   const students = ORG_STUDENTS.filter((s) => s.batchId === batch.id);
   return (
@@ -85,7 +191,8 @@ export function BatchDetail({ batch, assignments }: { batch: Batch; assignments:
       </div>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
         <Section title={c.assignments}>
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+          {assignments.length === 0 && <p className="rounded-2xl bg-muted/60 px-4 py-3 text-[14px] text-muted-foreground">{c.noAssignments}</p>}
+          <ul className={cn("divide-y rounded-2xl bg-card ring-1 ring-border", assignments.length === 0 && "hidden")}>
             {assignments.map((a) => (
               <li key={a.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="min-w-0 flex-1">
@@ -100,7 +207,7 @@ export function BatchDetail({ batch, assignments }: { batch: Batch; assignments:
           </ul>
         </Section>
         <Section title={c.ownQuestions} description={c.ownQuestionsSub}>
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+          <ul className={cn("divide-y rounded-2xl bg-card ring-1 ring-border", own.length === 0 && "hidden")}>
             {own.map((q) => (
               <li key={q.id} className="px-4 py-3">
                 <p className="font-paper text-[15px]">{q.stem}</p>
@@ -117,6 +224,7 @@ export function BatchDetail({ batch, assignments }: { batch: Batch; assignments:
         </Section>
       </div>
       <Section title={c.students}>
+        {students.length === 0 && <p className="rounded-2xl bg-muted/60 px-4 py-3 text-[14px] text-muted-foreground">{fill(c.noBatchStudents, { code: batch.joinCode })}</p>}
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {students.map((s) => (
             <li key={s.id} className="flex items-center gap-2.5 rounded-xl bg-card px-3 py-2 ring-1 ring-border">

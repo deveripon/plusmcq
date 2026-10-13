@@ -11,11 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ParentSettingsPage() {
-  const [c, guardian] = await Promise.all([getCopy(parentCopy), api.account.guardian()]);
+  const [c, guardian, kids] = await Promise.all([getCopy(parentCopy), api.account.guardian(), api.account.children()]);
   return (
     <Screen width="narrow">
       <PageHeader title={c.settingsTitle} subtitle={c.settingsSub} />
-      <ParentSettings guardian={guardian} />
+      <ParentSettings guardian={guardian} kids={kids} />
     </Screen>
   );
 }

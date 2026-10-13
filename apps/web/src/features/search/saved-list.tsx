@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { NotebookPen, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, NotebookPen, Play, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ForwardLink } from "@/components/shared/nav-link";
+import { questionsByIds } from "@/features/question/actions";
 import type { Question } from "@plusmcq/contracts";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MathText } from "@/components/shared/math-text";
@@ -15,12 +18,21 @@ import { searchCopy } from "./copy";
 import { QuestionSheet } from "./question-sheet";
 
 /** SRC-02 and SRC-03: saved questions with personal notes. */
-export function SavedList({ questions }: { questions: Question[] }) {
+export function SavedList() {
   const c = useCopy(searchCopy);
   const { fmt } = usePrefs();
   const bookmarks = useProgress((s) => s.bookmarks);
   const toggle = useProgress((s) => s.toggleBookmark);
-  const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
+  const ids = useMemo(() => Object.keys(bookmarks).sort().join(","), [bookmarks]);
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void questionsByIds(ids ? ids.split(",") : []).then((qs) => live && setQuestions(qs));
+    return () => {
+      live = false;
+    };
+  }, [ids]);
+  const byId = useMemo(() => new Map((questions ?? []).map((q) => [q.id, q])), [questions]);
   const [open, setOpen] = useState<Question | undefined>();
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const rows = Object.entries(bookmarks)
@@ -28,9 +40,23 @@ export function SavedList({ questions }: { questions: Question[] }) {
     .filter((r) => r.q)
     .sort((a, b) => b.b.savedAt.localeCompare(a.b.savedAt));
 
+  if (!questions)
+    return (
+      <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" />
+        {c.searching}
+      </p>
+    );
   if (!rows.length) return <EmptyState art="bookmark" title={c.noSaved} body={c.noSavedBody} />;
   return (
     <>
+      {/* SRC-02: the saved list as a practice set. */}
+      <Button asChild size="xl" className="mb-4 w-full">
+        <ForwardLink href={`/practice/set?ids=${rows.map((r) => r.id).slice(0, 50).join(",")}&title=${encodeURIComponent(c.savedSet)}&back=/me/saved`}>
+          <Play />
+          {c.practiseSaved}
+        </ForwardLink>
+      </Button>
       <ul className="space-y-2.5">
         {rows.map(({ id, b, q }) => (
           <li key={id} className="rounded-2xl bg-card ring-1 ring-border">

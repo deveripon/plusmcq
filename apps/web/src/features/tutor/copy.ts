@@ -19,4 +19,8 @@ export const tutorCopy = defineCopy({
   language: { bn: "উত্তরের ভাষা", en: "Reply language" },
   startWhy: { bn: "উত্তরটা কেন ({label})?", en: "Why is the answer ({label})?" },
   newChat: { bn: "নতুন আলাপ", en: "New chat" },
+  showSolution: { bn: "পুরো সমাধান দেখাও", en: "Show me the full solution" },
+  unsure: { bn: "নিশ্চিত নই", en: "Not sure" },
+  flagged: { bn: "নিরাপত্তার জন্য এই আলাপটি আমাদের টিম দেখবে", en: "Our team will look at this chat to keep you safe" },
+  limitReached: { bn: "আজকের {limit}টি প্রশ্ন শেষ। কাল আবার জিজ্ঞেস করতে পারবে।", en: "That's today's {limit} questions. You can ask again tomorrow." },
 });

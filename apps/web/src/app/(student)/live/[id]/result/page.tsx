@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCopy } from "@/i18n/get-copy";
 import { api } from "@/services";
+import { inVersion } from "@/features/exam/resolve";
 import { Screen } from "@/components/shared/screen";
 import { PageHeader } from "@/components/shared/page-header";
 import { liveCopy } from "@/features/live/copy";
@@ -18,7 +19,8 @@ export default async function LiveResultPage(props: Props) {
   const { id } = await props.params;
   const exam = await api.exams.live(id);
   if (!exam) notFound();
-  const [c, ec, questions, merit, saved] = await Promise.all([getCopy(liveCopy), getCopy(examCopy), api.questions.byIds(exam.questionIds), api.exams.merit(id), api.exams.result(id)]);
+  const [c, ec, raw, merit, saved, me] = await Promise.all([getCopy(liveCopy), getCopy(examCopy), api.questions.byIds(exam.questionIds), api.exams.merit(id), api.exams.result(id), api.account.me()]);
+  const questions = await inVersion(raw, me.version);
   return (
     <Screen>
       <PageHeader title={ec.resultTitle} back="/live" backLabel={c.title} />

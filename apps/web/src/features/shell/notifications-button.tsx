@@ -21,7 +21,11 @@ export function NotificationsButton() {
   const router = useRouter();
   const readIds = useAccount((s) => s.readNotifications);
   const markRead = useAccount((s) => s.markRead);
-  const unread = NOTIFICATIONS.filter((n) => !n.read && !readIds.includes(n.id));
+  const kind = useAccount((s) => s.kind);
+  const inbox = useAccount((s) => s.inbox);
+  // Reminders raised on this phone, then (for the demo student) her seeded history.
+  const list = [...inbox, ...(kind === "demo" ? NOTIFICATIONS : [])].sort((a, b) => b.at.localeCompare(a.at));
+  const unread = list.filter((n) => !n.read && !readIds.includes(n.id));
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="relative grid size-10 place-items-center rounded-xl text-foreground/80 hover:bg-muted" aria-label={c.notifications}>
@@ -34,14 +38,15 @@ export function NotificationsButton() {
         title={c.notifications}
         footer={
           unread.length > 0 ? (
-            <Button variant="secondary" size="xl" className="w-full" onClick={() => markRead(NOTIFICATIONS.map((n) => n.id))}>
+            <Button variant="secondary" size="xl" className="w-full" onClick={() => markRead(list.map((n) => n.id))}>
               {c.markAllRead}
             </Button>
           ) : undefined
         }
       >
         <ul className="-mx-2">
-          {NOTIFICATIONS.map((n) => {
+          {list.length === 0 && <li className="px-2 py-8 text-center text-[14.5px] text-muted-foreground">{bi({ bn: "এখনো কোনো নোটিফিকেশন নেই", en: "No notifications yet" })}</li>}
+          {list.map((n) => {
             const isUnread = !n.read && !readIds.includes(n.id);
             return (
               <li key={n.id}>

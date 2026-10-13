@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getBi } from "@/i18n/get-copy";
 import { api } from "@/services";
 import { GamePlayer } from "@/features/play/game-player";
+import { ParentGate } from "@/features/shell/parent-gate";
 
 type Props = PageProps<"/play/boss/[chapter]">;
 
@@ -22,5 +23,9 @@ export default async function BossPage(props: Props) {
   const inChapter = (await api.questions.search({ chapterId, verified: true, version: me.version })).filter((q) => q.format !== "stem");
   const rest = (await api.questions.search({ subjectId: chapter.subjectId, verified: true, version: me.version })).filter((q) => q.chapterId !== chapterId && q.format !== "stem");
   const pool = [...inChapter.sort((a, b) => rank[a.difficulty] - rank[b.difficulty]), ...rest.sort((a, b) => rank[a.difficulty] - rank[b.difficulty])].slice(0, mode.questions ?? 15);
-  return <GamePlayer mode={mode} pool={pool} subtitle={bi(chapter.name)} />;
+  return (
+    <ParentGate feature="practice" back="/play">
+      <GamePlayer mode={mode} pool={pool} subtitle={bi(chapter.name)} chapterId={chapterId} />
+    </ParentGate>
+  );
 }

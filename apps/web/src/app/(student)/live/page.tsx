@@ -13,7 +13,8 @@ import { Emoji3D } from "@/components/media/emoji-3d";
 import { Pill } from "@/components/shared/pill";
 import { liveCopy } from "@/features/live/copy";
 import { LiveNextCard } from "@/features/live/live-next-card";
-import { LIVE_ROUTINE } from "@/data/exams";
+import { LIVE_ROUTINE, routineFor } from "@/data/exams";
+import { RoutineList } from "@/features/live/routine-list";
 import { subjectById } from "@/data/subjects";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +23,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** LIV-01…04 and LIV-06: the routine, the next live test and the scholarship model tests. */
 export default async function LivePage() {
-  const [c, bi, fmt, lives, history] = await Promise.all([getCopy(liveCopy), getBi(), getFormat(), api.exams.liveExams(), api.exams.history()]);
+  const [c, bi, fmt, lives, history, me] = await Promise.all([getCopy(liveCopy), getBi(), getFormat(), api.exams.liveExams(), api.exams.history(), api.account.me()]);
+  // The demo class has its published routine; other classes take their MCQ subjects in turn.
+  const subjects = (await api.catalog.subjectsFor(me.classLevel, me.group)).filter((s) => s.mcqMarks > 0);
+  const raw = me.classLevel === 9 || me.classLevel === 10 ? LIVE_ROUTINE : routineFor(subjects.map((s) => s.id), me.classLevel >= 11 ? "20:30" : "10:00");
+  const weekly = lives.find((l) => l.kind === "live" && l.status === "upcoming");
+  const routine = raw.map((r, i) => {
+    const s = subjectById.get(r.subjectId)!;
+    // The first row is this week's test, so registering there and on the card is the same thing.
+    const id = i === 0 && weekly ? weekly.id : `routine-${me.classLevel}-${r.date.slice(0, 10)}`;
+    return { id, date: r.date, subject: s.name, title: { bn: `সাপ্তাহিক মডেল টেস্ট — ${s.name.bn}`, en: `Weekly model test — ${s.name.en}` } };
+  });
   const next = lives.find((l) => l.status === "lobby") ?? lives.find((l) => l.status === "upcoming" && l.kind === "live");
   const scholarships = lives.filter((l) => l.kind === "scholarship");
   const past = lives.filter((l) => l.status === "published");
@@ -58,21 +69,9 @@ export default async function LivePage() {
         </div>
         <aside>
           <Section title={c.routine} description={c.routineSub}>
-            <ol className="relative space-y-0 border-l-2 border-dashed border-border pl-5">
-              {LIVE_ROUTINE.map((r) => {
-                const s = subjectById.get(r.subjectId)!;
-                return (
-                  <li key={r.date} className="relative pb-4">
-                    <span className="absolute top-1.5 -left-[27px] size-3 rounded-full border-2 border-background bg-primary" aria-hidden />
-                    <p className="num text-[12.5px] text-muted-foreground" suppressHydrationWarning>
-                      {fmt.date(r.date, { weekday: "short", day: "numeric", month: "short" })} · {fmt.time(r.date)}
-                    </p>
-                    <p className="font-medium">{bi(s.name)}</p>
-                  </li>
-                );
-              })}
-            </ol>
+            <RoutineList rows={routine} />
           </Section>
+          {scholarships.length > 0 && (
           <Section title={c.scholarships} description={c.scholarshipsSub}>
             <ul className="space-y-2.5">
               {scholarships.map((e) => (
@@ -90,6 +89,7 @@ export default async function LivePage() {
               ))}
             </ul>
           </Section>
+          )}
         </aside>
       </div>
     </Screen>

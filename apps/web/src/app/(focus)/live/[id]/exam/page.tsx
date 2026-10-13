@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getBi } from "@/i18n/get-copy";
 import { api } from "@/services";
 import { ExamPlayer } from "@/features/exam/exam-player";
+import { inVersion } from "@/features/exam/resolve";
 
 type Props = PageProps<"/live/[id]/exam">;
 
@@ -17,7 +18,8 @@ export default async function LiveExamRunPage(props: Props) {
   const sp = await props.searchParams;
   const exam = await api.exams.live(id);
   if (!exam) notFound();
-  const [questions, me] = await Promise.all([api.questions.byIds(exam.questionIds), api.account.me()]);
+  const [raw, me] = await Promise.all([api.questions.byIds(exam.questionIds), api.account.me()]);
+  const questions = await inVersion(raw, me.version);
   const stemSets = await api.questions.stemSets(Array.from(new Set(questions.map((q) => q.stemSetId).filter(Boolean))) as string[]);
   const at = Number(sp.at);
   const startsAt = Number.isFinite(at) && at > 0 ? new Date(at).toISOString() : exam.startsAt;

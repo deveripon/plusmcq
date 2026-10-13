@@ -17,6 +17,7 @@ import { fill } from "@/i18n/copy";
 import { cn } from "@/lib/utils";
 import { topicById, chapterById } from "@/data/syllabus";
 import { BATCH_WEAK_TOPICS, type OrgStudent } from "@/data/institution";
+import { EmptyState } from "@/components/shared/empty-state";
 import { orgCopy } from "./copy";
 
 /** IAN-01, IAN-02, IAN-03. */
@@ -24,7 +25,7 @@ export function AnalyticsView({ batches, students }: { batches: Batch[]; student
   const c = useCopy(orgCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
-  const [batch, setBatch] = useState(batches[0].id);
+  const [batch, setBatch] = useState(batches[0]?.id ?? "");
   const weak = BATCH_WEAK_TOPICS[batch] ?? BATCH_WEAK_TOPICS["b-ssc28-a"];
   const rows = useMemo(() => students.filter((s) => s.batchId === batch && s.status !== "invited"), [students, batch]);
   const columns = useMemo<ColumnDef<OrgStudent, unknown>[]>(
@@ -39,6 +40,7 @@ export function AnalyticsView({ batches, students }: { batches: Batch[]; student
     ],
     [c, bi, fmt],
   );
+  if (!batches.length) return <EmptyState art="bar-chart" title={c.noStudents} body={c.noBatchesAnalytics} className="rounded-2xl bg-card ring-1 ring-border" />;
   return (
     <>
       <ChipRow value={batch} onChange={setBatch} options={batches.map((b) => ({ value: b.id, label: b.name }))} />

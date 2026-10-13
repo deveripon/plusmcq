@@ -2,6 +2,15 @@ import { defineCopy } from "@/i18n/copy";
 
 export const settingsCopy = defineCopy({
   title: { bn: "সেটিংস", en: "Settings" },
+  study: { bn: "পড়াশোনা", en: "Study" },
+  studySub: { bn: "বদলালে বিষয়, প্রশ্ন আর পরিকল্পনা সঙ্গে সঙ্গে বদলে যায়", en: "Changes update your subjects, questions and plan straight away" },
+  cls: { bn: "ক্লাস", en: "Class" },
+  group: { bn: "বিভাগ", en: "Group" },
+  versionLabel: { bn: "ভার্সন", en: "Version" },
+  fourth: { bn: "চতুর্থ বিষয়", en: "4th subject" },
+  goal: { bn: "লক্ষ্য", en: "Goal" },
+  examDate: { bn: "পরীক্ষার তারিখ", en: "Exam date" },
+  studySaved: { bn: "সেভ হয়েছে। তোমার পাতাগুলো এখন নতুন তথ্য দেখাবে।", en: "Saved. Your screens now follow the change." },
   me: { bn: "আমি", en: "Me" },
   language: { bn: "ভাষা ও পড়া", en: "Language and reading" },
   appLanguage: { bn: "অ্যাপের ভাষা", en: "App language" },

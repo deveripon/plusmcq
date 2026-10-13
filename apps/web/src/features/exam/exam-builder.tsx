@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Subject } from "@plusmcq/contracts";
+import type { Chapter, Subject } from "@plusmcq/contracts";
+import { Lock } from "lucide-react";
+import { ForwardLink } from "@/components/shared/nav-link";
+import { useEntitlements } from "@/lib/entitlements";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Segmented } from "@/components/shared/segmented";
@@ -13,7 +16,9 @@ import { cn } from "@/lib/utils";
 import { examCopy } from "./copy";
 
 /** MTS-01, MTS-02, MTS-05: a timed exam from chosen subjects, with optional negative marking. */
-export function ExamBuilder({ subjects }: { subjects: Subject[] }) {
+export function ExamBuilder({ subjects, chapters }: { subjects: Subject[]; chapters: (Chapter & { count: number })[] }) {
+  const { customSets } = useEntitlements();
+  const [chosen, setChosen] = useState<string[]>([]);
   const c = useCopy(examCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
@@ -26,6 +31,8 @@ export function ExamBuilder({ subjects }: { subjects: Subject[] }) {
 
   function start() {
     const p = new URLSearchParams({ s: picked.join(","), n: String(count), m: String(minutes), neg });
+    const inPicked = chosen.filter((id) => picked.some((s) => id.startsWith(`${s}-ch`)));
+    if (inPicked.length) p.set("c", inPicked.join(","));
     if (mix === "hard") p.set("d", "medium,hard");
     if (mix === "easy") p.set("d", "easy,medium");
     router.push(`/exam/custom?${p}`, { transitionTypes: ["nav-forward"] });
@@ -44,6 +51,33 @@ export function ExamBuilder({ subjects }: { subjects: Subject[] }) {
               </button>
             );
           })}
+        </div>
+      </fieldset>
+
+      {/* MTS-02: narrow the exam to chosen chapters. */}
+      <fieldset>
+        <legend className="mb-2.5 flex w-full items-baseline justify-between text-[15px] font-semibold">
+          {c.chapters}
+          <span className="text-[13px] font-normal text-muted-foreground">{chosen.length ? fill(c.chaptersSome, { n: fmt.num(chosen.length) }) : c.chaptersAll}</span>
+        </legend>
+        <div className="max-h-64 space-y-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-border">
+          {picked.map((sid) => (
+            <div key={sid}>
+              <p className="mb-1.5 text-[12.5px] font-medium text-muted-foreground">{bi(subjects.find((s) => s.id === sid)?.name)}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {chapters
+                  .filter((ch) => ch.subjectId === sid)
+                  .map((ch) => {
+                    const on = chosen.includes(ch.id);
+                    return (
+                      <button key={ch.id} type="button" aria-pressed={on} onClick={() => setChosen(on ? chosen.filter((x) => x !== ch.id) : [...chosen, ch.id])} title={fill(c.availableN, { n: fmt.num(ch.count) })} className={cn("h-8 rounded-full px-3 text-[13px] ring-1", on ? "bg-primary text-primary-foreground ring-primary" : "bg-background ring-border hover:bg-muted")}>
+                        {fmt.num(ch.number)}. {bi(ch.name)}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          ))}
         </div>
       </fieldset>
 
@@ -73,9 +107,22 @@ export function ExamBuilder({ subjects }: { subjects: Subject[] }) {
         <Segmented value={mix} onChange={setMix} options={[{ value: "board", label: c.mixBoard }, { value: "hard", label: c.mixHard }, { value: "easy", label: c.mixEasy }]} />
       </div>
 
-      <Button size="xl" className="w-full" disabled={!picked.length} onClick={start}>
-        {c.startExam}
-      </Button>
+      {customSets ? (
+        <Button size="xl" className="w-full" disabled={!picked.length} onClick={start}>
+          {c.startExam}
+        </Button>
+      ) : (
+        <div className="rounded-2xl bg-marigold-soft p-4 text-marigold-ink">
+          <p className="flex items-center gap-2 font-semibold">
+            <Lock className="size-4" aria-hidden />
+            {c.plusBuilder}
+          </p>
+          <p className="mt-1 text-[14px]">{c.plusBuilderBody}</p>
+          <Button asChild size="xl" variant="marigold" className="mt-3 w-full">
+            <ForwardLink href="/plans">{c.seePlans}</ForwardLink>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

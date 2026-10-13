@@ -17,6 +17,7 @@ import { useFormat } from "@/components/providers/prefs-provider";
 import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { seeded } from "@/lib/random";
+import { optionOrderFor } from "@/lib/option-order";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useSessions } from "@/stores/session-store";
@@ -78,7 +79,7 @@ export function ExamPlayer({ exam, questions: source, stemSets, mode, startsAt, 
       else groups.push([q]);
     }
     const ordered = rng.shuffle(groups).flat();
-    const order = Object.fromEntries(ordered.map((q) => [q.id, rng.shuffle([0, 1, 2, 3])]));
+    const order = Object.fromEntries(ordered.map((q) => [q.id, optionOrderFor(q, `${studentId}-${exam.id}`)]));
     return { questions: ordered, optionOrder: order };
   }, [mode, source, studentId, exam.id]);
 

@@ -11,8 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function FlashcardsPage() {
-  const [c, concepts] = await Promise.all([getCopy(reviewCopy), api.catalog.concepts()]);
-  const deck = concepts.filter((x) => x.topicId.startsWith("c910-")).slice(0, 14);
+  const [c, concepts, me] = await Promise.all([getCopy(reviewCopy), api.catalog.concepts(), api.account.me()]);
+  const subjects = await api.catalog.subjectsFor(me.classLevel, me.group);
+  // The deck is the student's own subjects; the phone orders it by what is due.
+  const deck = concepts.filter((x) => subjects.some((s) => x.topicId.startsWith(`${s.id}-ch`)));
   return (
     <Screen width="narrow">
       <PageHeader title={c.flashcards} subtitle={c.flashcardsSub} back="/review" backLabel={c.title} />

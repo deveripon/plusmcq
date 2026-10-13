@@ -1,6 +1,13 @@
 import { defineCopy } from "@/i18n/copy";
 
 export const searchCopy = defineCopy({
+  board: { bn: "বোর্ড", en: "Board" },
+  year: { bn: "সাল", en: "Year" },
+  allBoards: { bn: "সব বোর্ড", en: "All boards" },
+  allYears: { bn: "সব সাল", en: "All years" },
+  searching: { bn: "খোঁজা হচ্ছে…", en: "Searching…" },
+  practiseSaved: { bn: "সেভ করা প্রশ্নগুলো অনুশীলন করো", en: "Practise saved questions" },
+  savedSet: { bn: "সেভ করা প্রশ্ন", en: "Saved questions" },
   title: { bn: "প্রশ্ন খোঁজো", en: "Search questions" },
   placeholder: { bn: "যেমন: ভার্নিয়ার, ত্বরণ, মোল…", en: "e.g. vernier, acceleration, mole…" },
   allSubjects: { bn: "সব বিষয়", en: "All subjects" },

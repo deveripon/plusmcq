@@ -2,16 +2,17 @@ import type { BadgeDef, Bilingual, GameModeDef, LeagueTier, SeasonEvent } from "
 
 /** Badges from the MCQ Software Model (Part 3) plus streak tiers and chapter badges (BDG-07). */
 export const BADGES: BadgeDef[] = [
+  { id: "first-win", kind: "milestone", name: { bn: "প্রথম জয়", en: "First Win" }, rule: { bn: "সাইন আপের পর ৫ প্রশ্নের ওয়ার্ম-আপ শেষ করো", en: "Finish the 5-question warm-up after sign-up" }, art: "party-popper", target: 1 },
   { id: "first-step", kind: "milestone", name: { bn: "প্রথম পদক্ষেপ", en: "First Step" }, rule: { bn: "৫০টি প্রশ্নের উত্তর দাও", en: "Answer 50 questions" }, art: "seedling", target: 50 },
   { id: "sharp-mind", kind: "accuracy", name: { bn: "তীক্ষ্ণ মস্তিষ্ক", en: "Sharp Mind" }, rule: { bn: "২৫০টি সঠিক উত্তর দাও", en: "Get 250 answers right" }, art: "brain", target: 250 },
   { id: "warrior-7", kind: "streak", name: { bn: "৭ দিনের যোদ্ধা", en: "7 Day Warrior" }, rule: { bn: "টানা ৭ দিন অনুশীলন করো", en: "Practise 7 days in a row" }, art: "fire", target: 7, tiers: [7, 20, 50, 100] },
   { id: "speed-master", kind: "speed", name: { bn: "স্পিড মাস্টার", en: "Speed Master" }, rule: { bn: "স্পিড চ্যালেঞ্জে ২০টির মধ্যে ১৮টি সঠিক", en: "18 of 20 right in a speed challenge" }, art: "high-voltage", target: 18 },
-  { id: "concept-king", kind: "accuracy", name: { bn: "কনসেপ্ট কিং", en: "Concept King" }, rule: { bn: "কোনো অধ্যায়ে ৯৫%+ নির্ভুলতা (কমপক্ষে ৪০ প্রশ্ন)", en: "95%+ accuracy in a chapter (40+ questions)" }, art: "crown", target: 95 },
+  { id: "concept-king", kind: "accuracy", name: { bn: "কনসেপ্ট কিং", en: "Concept King" }, rule: { bn: "তোমার ক্লাসের প্রশ্নে ৯৫%+ সঠিক (কমপক্ষে ৩০০টি উত্তর)", en: "95%+ correct across your class (at least 300 answered)" }, art: "crown", target: 95 },
   { id: "q-1000", kind: "milestone", name: { bn: "১,০০০ প্রশ্ন", en: "1,000 Questions" }, rule: { bn: "মোট ১,০০০টি প্রশ্নের উত্তর দাও", en: "Answer 1,000 questions" }, art: "rocket", target: 1000 },
   { id: "q-10000", kind: "milestone", name: { bn: "১০,০০০ প্রশ্ন", en: "10,000 Questions" }, rule: { bn: "মোট ১০,০০০টি প্রশ্নের উত্তর দাও", en: "Answer 10,000 questions" }, art: "gem-stone", target: 10000 },
-  { id: "chapter-motion", kind: "chapter", name: { bn: "গতির ওস্তাদ", en: "Master of Motion" }, rule: { bn: "পদার্থবিজ্ঞান: গতি অধ্যায়ে চ্যাপ্টার বস হারাও", en: "Beat the chapter boss in Physics: Motion" }, art: "stopwatch", target: 1 },
-  { id: "chapter-force", kind: "chapter", name: { bn: "বলের বীর", en: "Force Hero" }, rule: { bn: "পদার্থবিজ্ঞান: বল অধ্যায়ে চ্যাপ্টার বস হারাও", en: "Beat the chapter boss in Physics: Force" }, art: "flexed-biceps", target: 1 },
-  { id: "subject-chemistry", kind: "subject", name: { bn: "রসায়নপ্রেমী", en: "Chemistry Lover" }, rule: { bn: "রসায়নের ৫টি অধ্যায়ে ‘দক্ষ’ স্তরে পৌঁছাও", en: "Reach Proficient in 5 chemistry chapters" }, art: "test-tube", target: 5 },
+  { id: "chapter-motion", kind: "chapter", name: { bn: "গতির ওস্তাদ", en: "Master of Motion" }, rule: { bn: "পদার্থবিজ্ঞান: গতি অধ্যায়ের সব টপিকে ‘আয়ত্ত’ স্তর, বা চ্যাপ্টার বস জয়", en: "Master every topic in Physics: Motion, or beat its chapter boss" }, art: "stopwatch", target: 1 },
+  { id: "chapter-force", kind: "chapter", name: { bn: "বলের বীর", en: "Force Hero" }, rule: { bn: "পদার্থবিজ্ঞান: বল অধ্যায়ের সব টপিকে ‘আয়ত্ত’ স্তর, বা চ্যাপ্টার বস জয়", en: "Master every topic in Physics: Force, or beat its chapter boss" }, art: "flexed-biceps", target: 1 },
+  { id: "subject-chemistry", kind: "subject", name: { bn: "রসায়নপ্রেমী", en: "Chemistry Lover" }, rule: { bn: "রসায়নের প্রতিটি অধ্যায় আয়ত্ত করো", en: "Master every chemistry chapter" }, art: "test-tube", target: 5 },
   { id: "live-regular", kind: "event", name: { bn: "নিয়মিত পরীক্ষার্থী", en: "Regular Examinee" }, rule: { bn: "টানা ৪টি সাপ্তাহিক লাইভ পরীক্ষায় অংশ নাও", en: "Sit 4 weekly live exams in a row" }, art: "spiral-calendar", target: 4 },
   { id: "battle-10", kind: "event", name: { bn: "ব্যাটল চ্যাম্প", en: "Battle Champ" }, rule: { bn: "১০টি ব্যাটল জেতো", en: "Win 10 battles" }, art: "crossed-swords", target: 10 },
 ];

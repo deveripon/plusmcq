@@ -24,17 +24,18 @@ export function OrgBillingView({ org, invoices }: { org: Institution; invoices: 
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label={c.seats} value={fmt.num(org.seats)}>
-          <Meter value={org.activeStudents / org.seats} className="mt-3" />
+          <Meter value={org.seats ? org.activeStudents / org.seats : 0} className="mt-3" />
           <p className="num mt-1.5 text-[12.5px] text-muted-foreground">{fill(c.seatsUsed, { a: fmt.num(org.activeStudents), n: fmt.num(org.seats) })}</p>
         </Kpi>
         <Kpi label={c.activeStudents} value={fmt.num(org.activeStudents)} sub={c.activeDef} />
         <Kpi label={c.perStudent} value={fmt.taka(org.pricePerStudent)} />
-        <Kpi label={c.thisMonth} value={fmt.taka(invoices[0].amount)} tone="warn" sub={c.dueStatus} />
+        <Kpi label={c.thisMonth} value={fmt.taka(invoices[0]?.amount ?? 0)} tone={invoices[0] ? "warn" : undefined} sub={invoices[0] ? c.dueStatus : undefined} />
       </div>
       <Button size="lg" variant="outline" className="mt-3 h-10 rounded-xl" onClick={() => toast.success(c.saved)}>
         {c.addSeats}
       </Button>
       <Section title={c.invoices}>
+        {invoices.length === 0 && <p className="rounded-2xl bg-card p-4 text-[14.5px] text-muted-foreground ring-1 ring-border">{c.noInvoices}</p>}
         <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
           {invoices.map((inv) => {
             const status = paid.includes(inv.id) ? "paid" : inv.status;

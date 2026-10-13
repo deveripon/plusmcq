@@ -1,6 +1,9 @@
 import { defineCopy } from "@/i18n/copy";
 
 export const liveCopy = defineCopy({
+  reminderNote: { bn: "শুরুর ৩০ মিনিট আগে মনে করিয়ে দেব", en: "We'll remind you 30 minutes before it starts" },
+  registerShort: { bn: "রেজিস্টার", en: "Register" },
+  registeredShort: { bn: "রেজিস্টার্ড", en: "Registered" },
   title: { bn: "লাইভ পরীক্ষা", en: "Live exams" },
   subtitle: { bn: "প্রতি শুক্রবার রাত ৮টায় সারা দেশের সাথে, বিনামূল্যে", en: "Every Friday at 8 pm with the whole country, free" },
   weekly: { bn: "সাপ্তাহিক জাতীয় মডেল টেস্ট", en: "Weekly national model test" },

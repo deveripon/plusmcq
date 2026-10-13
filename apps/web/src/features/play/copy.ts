@@ -1,6 +1,13 @@
 import { defineCopy } from "@/i18n/copy";
 
 export const playCopy = defineCopy({
+  newBest: { bn: "নতুন সেরা স্কোর!", en: "New best score!" },
+  chapterMastered: { bn: "অধ্যায়টি এখন ‘আয়ত্ত’ স্তরে", en: "The chapter is now Mastered" },
+  bestLabel: { bn: "সেরা {n}", en: "Best {n}" },
+  noBest: { bn: "এখনো খেলোনি", en: "Not played yet" },
+  bossLocked: { bn: "‘দক্ষ’ হলে খুলবে", en: "Opens at Proficient" },
+  bossBeatenTag: { bn: "জয় করেছ", en: "Beaten" },
+  bossRule: { bn: "অধ্যায় ‘দক্ষ’ স্তরে পৌঁছালে বস খোলে। ৮০% সঠিক করে জিতলে অধ্যায়টি ‘আয়ত্ত’ হয়।", en: "A chapter's boss opens once the chapter is Proficient. Win with 80% right and the chapter becomes Mastered." },
   title: { bn: "খেলো", en: "Play" },
   subtitle: { bn: "খেলতে খেলতে অনুশীলন, প্রতিটি প্রশ্ন বোর্ডের মানের", en: "Practice that feels like a game, every question board-standard" },
   modes: { bn: "গেম মোড", en: "Game modes" },
@@ -37,6 +44,20 @@ export const playCopy = defineCopy({
 });
 
 export const battleCopy = defineCopy({
+  waitSeconds: { bn: "{n} সেকেন্ড", en: "{n} seconds" },
+  searchingNear: { bn: "তোমার ক্লাসে {r} রেটিংয়ের কাছাকাছি কাউকে খোঁজা হচ্ছে", en: "Looking for someone in your class near {r}" },
+  noOneYet: { bn: "এখন কেউ ফাঁকা নেই", en: "No one is free right now" },
+  noOneYetBody: { bn: "প্র্যাকটিস বটের সাথে খেলো, অথবা আরও কিছুক্ষণ অপেক্ষা করো।", en: "Play the practice bot, or wait a little longer." },
+  playBot: { bn: "বটের সাথে খেলো", en: "Play the bot" },
+  keepWaiting: { bn: "অপেক্ষা করি", en: "Keep waiting" },
+  botName: { bn: "প্র্যাকটিস বট", en: "Practice bot" },
+  botNote: { bn: "বটের সাথে খেলায় রেটিং বদলায় না", en: "Bot games don't change your rating" },
+  joinedRoom: { bn: "{name}-এর রুমে ঢুকেছ", en: "You joined {name}'s room" },
+  haveCode: { bn: "বন্ধুর কোড আছে?", en: "Got a friend's code?" },
+  enterCode: { bn: "কোড লেখো", en: "Enter the code" },
+  join: { bn: "যোগ দাও", en: "Join" },
+  badCode: { bn: "এই কোডের কোনো রুম খোলা নেই", en: "No room is open with that code" },
+  subjectRating: { bn: "{s}-এ রেটিং", en: "{s} rating" },
   title: { bn: "ব্যাটল", en: "Battle" },
   subtitle: { bn: "শুধু তোমার ক্লাসের শিক্ষার্থী, শুধু প্রশ্ন। কোনো চ্যাট নেই।", en: "Only students in your class, only questions. No chat." },
   quick: { bn: "দ্রুত ম্যাচ", en: "Quick match" },
@@ -78,6 +99,16 @@ export const battleCopy = defineCopy({
 });
 
 export const boardCopy = defineCopy({
+  addFriend: { bn: "কোড দিয়ে বন্ধু যোগ করো", en: "Add a friend by code" },
+  addFriendHint: { bn: "তোমার কোড {code}, বন্ধুকে দাও। চেষ্টা করতে: TAHSIN2", en: "Your code is {code}; share it with friends. To try it: TAHSIN2" },
+  friendCode: { bn: "বন্ধুর কোড", en: "Friend's code" },
+  parentHidden: { bn: "অভিভাবক পাবলিক বোর্ডে তোমার নাম বন্ধ রেখেছেন।", en: "Your parent keeps your name off public boards." },
+  friendAlready: { bn: "{name} আগে থেকেই তোমার বন্ধু", en: "{name} is already your friend" },
+  friendSelf: { bn: "এটা তোমার নিজের কোড", en: "That's your own code" },
+  add: { bn: "যোগ করো", en: "Add" },
+  friendAdded: { bn: "{name} এখন তোমার বন্ধু", en: "{name} is now your friend" },
+  friendBad: { bn: "এই কোড পাওয়া যায়নি", en: "No one has that code" },
+  noFriends: { bn: "এখনো কোনো বন্ধু নেই। কোড দিয়ে যোগ করো।", en: "No friends yet. Add one with a code." },
   title: { bn: "লিডারবোর্ড", en: "Leaderboard" },
   subtitle: { bn: "প্রতি সপ্তাহে নতুন করে শুরু, শনিবার থেকে শুক্রবার", en: "Starts fresh every week, Saturday to Friday" },
   league: { bn: "লিগ", en: "League" },

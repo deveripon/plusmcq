@@ -22,17 +22,72 @@ export const SCHOOLS: School[] = [
 ];
 export const schoolById = new Map(SCHOOLS.map((s) => [s.id, s]));
 
+/** All 64 districts, grouped by division. */
 export const DISTRICTS: District[] = [
   { id: "dhaka", name: { bn: "ঢাকা", en: "Dhaka" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "gazipur", name: { bn: "গাজীপুর", en: "Gazipur" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "narayanganj", name: { bn: "নারায়ণগঞ্জ", en: "Narayanganj" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "narsingdi", name: { bn: "নরসিংদী", en: "Narsingdi" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "manikganj", name: { bn: "মানিকগঞ্জ", en: "Manikganj" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "munshiganj", name: { bn: "মুন্সিগঞ্জ", en: "Munshiganj" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "tangail", name: { bn: "টাঙ্গাইল", en: "Tangail" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "kishoreganj", name: { bn: "কিশোরগঞ্জ", en: "Kishoreganj" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "faridpur", name: { bn: "ফরিদপুর", en: "Faridpur" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "gopalganj", name: { bn: "গোপালগঞ্জ", en: "Gopalganj" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "madaripur", name: { bn: "মাদারীপুর", en: "Madaripur" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "rajbari", name: { bn: "রাজবাড়ী", en: "Rajbari" }, division: { bn: "ঢাকা", en: "Dhaka" } },
+  { id: "shariatpur", name: { bn: "শরীয়তপুর", en: "Shariatpur" }, division: { bn: "ঢাকা", en: "Dhaka" } },
   { id: "chattogram", name: { bn: "চট্টগ্রাম", en: "Chattogram" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
-  { id: "rajshahi", name: { bn: "রাজশাহী", en: "Rajshahi" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
-  { id: "khulna", name: { bn: "খুলনা", en: "Khulna" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "coxs-bazar", name: { bn: "কক্সবাজার", en: "Cox's Bazar" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
   { id: "cumilla", name: { bn: "কুমিল্লা", en: "Cumilla" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
-  { id: "sylhet", name: { bn: "সিলেট", en: "Sylhet" }, division: { bn: "সিলেট", en: "Sylhet" } },
-  { id: "mymensingh", name: { bn: "ময়মনসিংহ", en: "Mymensingh" }, division: { bn: "ময়মনসিংহ", en: "Mymensingh" } },
-  { id: "barishal", name: { bn: "বরিশাল", en: "Barishal" }, division: { bn: "বরিশাল", en: "Barishal" } },
-  { id: "rangpur", name: { bn: "রংপুর", en: "Rangpur" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "brahmanbaria", name: { bn: "ব্রাহ্মণবাড়িয়া", en: "Brahmanbaria" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "chandpur", name: { bn: "চাঁদপুর", en: "Chandpur" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "feni", name: { bn: "ফেনী", en: "Feni" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "lakshmipur", name: { bn: "লক্ষ্মীপুর", en: "Lakshmipur" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "noakhali", name: { bn: "নোয়াখালী", en: "Noakhali" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "rangamati", name: { bn: "রাঙ্গামাটি", en: "Rangamati" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "khagrachhari", name: { bn: "খাগড়াছড়ি", en: "Khagrachhari" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "bandarban", name: { bn: "বান্দরবান", en: "Bandarban" }, division: { bn: "চট্টগ্রাম", en: "Chattogram" } },
+  { id: "rajshahi", name: { bn: "রাজশাহী", en: "Rajshahi" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
   { id: "bogura", name: { bn: "বগুড়া", en: "Bogura" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "joypurhat", name: { bn: "জয়পুরহাট", en: "Joypurhat" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "naogaon", name: { bn: "নওগাঁ", en: "Naogaon" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "natore", name: { bn: "নাটোর", en: "Natore" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "chapai-nawabganj", name: { bn: "চাঁপাইনবাবগঞ্জ", en: "Chapai Nawabganj" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "pabna", name: { bn: "পাবনা", en: "Pabna" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "sirajganj", name: { bn: "সিরাজগঞ্জ", en: "Sirajganj" }, division: { bn: "রাজশাহী", en: "Rajshahi" } },
+  { id: "khulna", name: { bn: "খুলনা", en: "Khulna" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "bagerhat", name: { bn: "বাগেরহাট", en: "Bagerhat" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "satkhira", name: { bn: "সাতক্ষীরা", en: "Satkhira" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "jashore", name: { bn: "যশোর", en: "Jashore" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "jhenaidah", name: { bn: "ঝিনাইদহ", en: "Jhenaidah" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "magura", name: { bn: "মাগুরা", en: "Magura" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "narail", name: { bn: "নড়াইল", en: "Narail" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "kushtia", name: { bn: "কুষ্টিয়া", en: "Kushtia" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "chuadanga", name: { bn: "চুয়াডাঙ্গা", en: "Chuadanga" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "meherpur", name: { bn: "মেহেরপুর", en: "Meherpur" }, division: { bn: "খুলনা", en: "Khulna" } },
+  { id: "barishal", name: { bn: "বরিশাল", en: "Barishal" }, division: { bn: "বরিশাল", en: "Barishal" } },
+  { id: "barguna", name: { bn: "বরগুনা", en: "Barguna" }, division: { bn: "বরিশাল", en: "Barishal" } },
+  { id: "bhola", name: { bn: "ভোলা", en: "Bhola" }, division: { bn: "বরিশাল", en: "Barishal" } },
+  { id: "jhalokati", name: { bn: "ঝালকাঠি", en: "Jhalokati" }, division: { bn: "বরিশাল", en: "Barishal" } },
+  { id: "patuakhali", name: { bn: "পটুয়াখালী", en: "Patuakhali" }, division: { bn: "বরিশাল", en: "Barishal" } },
+  { id: "pirojpur", name: { bn: "পিরোজপুর", en: "Pirojpur" }, division: { bn: "বরিশাল", en: "Barishal" } },
+  { id: "sylhet", name: { bn: "সিলেট", en: "Sylhet" }, division: { bn: "সিলেট", en: "Sylhet" } },
+  { id: "moulvibazar", name: { bn: "মৌলভীবাজার", en: "Moulvibazar" }, division: { bn: "সিলেট", en: "Sylhet" } },
+  { id: "habiganj", name: { bn: "হবিগঞ্জ", en: "Habiganj" }, division: { bn: "সিলেট", en: "Sylhet" } },
+  { id: "sunamganj", name: { bn: "সুনামগঞ্জ", en: "Sunamganj" }, division: { bn: "সিলেট", en: "Sylhet" } },
+  { id: "rangpur", name: { bn: "রংপুর", en: "Rangpur" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "dinajpur", name: { bn: "দিনাজপুর", en: "Dinajpur" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "gaibandha", name: { bn: "গাইবান্ধা", en: "Gaibandha" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "kurigram", name: { bn: "কুড়িগ্রাম", en: "Kurigram" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "lalmonirhat", name: { bn: "লালমনিরহাট", en: "Lalmonirhat" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "nilphamari", name: { bn: "নীলফামারী", en: "Nilphamari" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "panchagarh", name: { bn: "পঞ্চগড়", en: "Panchagarh" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "thakurgaon", name: { bn: "ঠাকুরগাঁও", en: "Thakurgaon" }, division: { bn: "রংপুর", en: "Rangpur" } },
+  { id: "mymensingh", name: { bn: "ময়মনসিংহ", en: "Mymensingh" }, division: { bn: "ময়মনসিংহ", en: "Mymensingh" } },
+  { id: "jamalpur", name: { bn: "জামালপুর", en: "Jamalpur" }, division: { bn: "ময়মনসিংহ", en: "Mymensingh" } },
+  { id: "netrokona", name: { bn: "নেত্রকোনা", en: "Netrokona" }, division: { bn: "ময়মনসিংহ", en: "Mymensingh" } },
+  { id: "sherpur", name: { bn: "শেরপুর", en: "Sherpur" }, division: { bn: "ময়মনসিংহ", en: "Mymensingh" } },
 ];
 export const districtById = new Map(DISTRICTS.map((d) => [d.id, d]));
 
@@ -119,3 +174,7 @@ export const PEERS: { name: string; seed: string; school: string; district: stri
 ];
 
 export const FRIENDS = ["Sadia", "Labiba", "Orpa", "Tasnim", "Anika"];
+
+/** LGE-04: a student's invite code is their avatar seed in capitals without the dash, e.g. Tahsin-2 → TAHSIN2. */
+export const friendCodeOf = (seed: string) => seed.replace(/[^a-z0-9]/gi, "").toUpperCase();
+export const peerByCode = (code: string) => PEERS.find((p) => friendCodeOf(p.seed) === code.replace(/[^a-z0-9]/gi, "").toUpperCase());

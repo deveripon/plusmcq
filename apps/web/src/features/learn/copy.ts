@@ -1,6 +1,7 @@
 import { defineCopy } from "@/i18n/copy";
 
 export const learnCopy = defineCopy({
+  fourth: { bn: "চতুর্থ বিষয়", en: "4th subject" },
   title: { bn: "শেখো", en: "Learn" },
   subjects: { bn: "তোমার বিষয়", en: "Your subjects" },
   subjectsNote: { bn: "{group} বিভাগের বিষয়গুলো দেখানো হচ্ছে", en: "Showing {group} group subjects" },
@@ -33,6 +34,10 @@ export const learnCopy = defineCopy({
   downloaded: { bn: "ডাউনলোড করা আছে", en: "Downloaded" },
   downloadDone: { bn: "অধ্যায়টি ফোনে সেভ হলো, নেট ছাড়াই অনুশীলন করা যাবে", en: "Chapter saved on this phone for offline practice" },
   downloadRemoved: { bn: "ডাউনলোড মুছে ফেলা হয়েছে", en: "Download removed" },
+  downloading: { bn: "অধ্যায় সেভ হচ্ছে…", en: "Saving the chapter…" },
+  downloadLater: { bn: "তালিকায় রাখা হলো। অ্যাপটি ইনস্টল করা থাকলে পরের বার খুললে ফোনে সেভ হবে।", en: "Added to your list. It saves on the phone the next time the installed app opens." },
+  downloadFree: { bn: "ফ্রি প্ল্যানে {n}টি অধ্যায় ডাউনলোড করা যায়। Plus-এ ২০টি।", en: "The free plan keeps {n} chapter offline. Plus keeps 20." },
+  downloadFull: { bn: "সর্বোচ্চ {n}টি অধ্যায় ডাউনলোড করা যায়। একটি মুছে নতুনটি রাখো।", en: "You can keep up to {n} chapters offline. Remove one to add another." },
   answered: { bn: "{n}টি উত্তর", en: "{n} answered" },
   answeredLabel: { bn: "উত্তর দিয়েছ", en: "Answered" },
   notStarted: { bn: "এখনো শুরু করোনি", en: "Not started yet" },

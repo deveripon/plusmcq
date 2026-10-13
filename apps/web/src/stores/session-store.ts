@@ -26,6 +26,11 @@ export interface Session {
   submittedAt?: number;
   events: IntegrityEvent[];
   deviceId?: string;
+  /** Where to reopen the set, its title and chapter, for "continue where you left off" (SYL-06). */
+  href?: string;
+  title?: { bn: string; en: string };
+  chapterId?: string;
+  lastAt?: number;
 }
 
 interface SessionState {
@@ -38,6 +43,8 @@ interface SessionState {
   log: (key: string, event: IntegrityEvent) => void;
   submit: (key: string) => void;
   discard: (key: string) => void;
+  /** Forgets every set in progress (a different account signed in). */
+  clear: () => void;
 }
 
 /** In-progress practice and exams survive reloads, crashes and lost connections (PRC-07). */
@@ -57,7 +64,7 @@ export const useSessions = create<SessionState>()(
         set((st) => {
           const s = st.sessions[key];
           if (!s) return st;
-          return { sessions: { ...st.sessions, [key]: { ...s, answers: { ...s.answers, [questionId]: answer } } } };
+          return { sessions: { ...st.sessions, [key]: { ...s, answers: { ...s.answers, [questionId]: answer }, lastAt: Date.now() } } };
         }),
       goTo: (key, index) =>
         set((st) => {
@@ -90,6 +97,7 @@ export const useSessions = create<SessionState>()(
           delete next[key];
           return { sessions: next };
         }),
+      clear: () => set({ sessions: {} }),
     }),
     { name: "plusmcq-sessions-v1", storage: persistStorage, skipHydration: true, version: 1 },
   ),

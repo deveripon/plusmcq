@@ -2,9 +2,12 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, EyeOff } from "lucide-react";
+import { toast } from "sonner";
+import { ChevronDown, ChevronUp, EyeOff, UserPlus } from "lucide-react";
 import type { League, LeagueMember } from "@plusmcq/contracts";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/shared/segmented";
 import { Countdown } from "@/components/shared/countdown";
 import { UserAvatar } from "@/components/media/user-avatar";
@@ -14,7 +17,9 @@ import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { useAccount } from "@/stores/account-store";
 import { useProgress } from "@/stores/progress-store";
-import { schoolById } from "@/data/people";
+import { useMyControls } from "@/stores/parent-controls";
+import { friendCodeOf, peerByCode, PEERS, schoolById } from "@/data/people";
+import { hashString } from "@/lib/random";
 import { LEAGUE_TIERS } from "@/data/game";
 import { cn } from "@/lib/utils";
 import { boardCopy } from "./copy";
@@ -28,12 +33,20 @@ export function LeaderboardView({ league, boards, top3 }: { league: League; boar
   const bi = useBi();
   const { fmt } = usePrefs();
   const [scope, setScope] = useState<Scope>("league");
-  const visible = useAccount((s) => s.privacy.showOnLeaderboards);
+  // PAR-07: a parent can keep the child's name off public boards; the child can't switch it back on.
+  const parentOff = useMyControls()?.publicLeaderboards === false;
+  const consentPending = useAccount((s) => s.consent === "pending");
+  const visible = useAccount((s) => s.privacy.showOnLeaderboards) && !parentOff && !consentPending;
   const setPrivacy = useAccount((s) => s.setPrivacy);
   const xpWeek = useProgress((s) => s.xpWeek);
   const tierIndex = LEAGUE_TIERS.findIndex((t) => t.id === league.tier);
   const tier = LEAGUE_TIERS[tierIndex];
-  const members = (scope === "league" ? league.members : boards[scope].members).map((m) => (m.isYou ? { ...m, xp: xpWeek } : m));
+  const friends = useAccount((s) => s.friends);
+  const me = useAccount((s) => s.profile);
+  const friendBoard = useFriendBoard(boards.friends, friends, xpWeek);
+  const base = scope === "league" ? league.members : scope === "friends" ? friendBoard.members : boards[scope].members;
+  const members = base.map((m) => (m.isYou ? { ...m, xp: xpWeek } : m));
+  const rankLine = scope === "friends" ? friendBoard : scope === "league" ? undefined : boards[scope];
 
   return (
     <>
@@ -72,8 +85,10 @@ export function LeaderboardView({ league, boards, top3 }: { league: League; boar
           </p>
         </section>
       ) : (
-        <p className="num mb-4 text-[15px] font-medium">{fill(c.yourRank, { r: fmt.ordinal(boards[scope].you), n: fmt.num(boards[scope].of) })}</p>
+        rankLine && <p className="num mb-4 text-[15px] font-medium">{fill(c.yourRank, { r: fmt.ordinal(rankLine.you), n: fmt.num(rankLine.of) })}</p>
       )}
+
+      {scope === "friends" && <AddFriend ownCode={friendCodeOf(me.avatarSeed)} />}
 
       {!visible && (
         <div className="mb-4 flex gap-3 rounded-2xl bg-muted p-4 text-[14px]">
@@ -81,6 +96,8 @@ export function LeaderboardView({ league, boards, top3 }: { league: League; boar
           <p>{c.hidden}</p>
         </div>
       )}
+
+      {scope === "friends" && members.length <= 1 && <p className="mb-3 text-[14px] text-muted-foreground">{c.noFriends}</p>}
 
       <ol className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
         {members.map((m, i) => {
@@ -116,8 +133,9 @@ export function LeaderboardView({ league, boards, top3 }: { league: League; boar
 
       <label className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-border">
         <span className="text-[15px] font-medium">{c.hideMe}</span>
-        <Switch checked={visible} onCheckedChange={(v) => setPrivacy({ showOnLeaderboards: v })} />
+        <Switch checked={visible} disabled={parentOff || consentPending} onCheckedChange={(v) => setPrivacy({ showOnLeaderboards: v })} />
       </label>
+      {parentOff && <p className="mt-2 px-1 text-[13px] text-muted-foreground">{c.parentHidden}</p>}
 
       <section className="mt-8">
         <h2 className="text-[1.08rem] font-semibold">{c.top3}</h2>
@@ -139,6 +157,58 @@ export function LeaderboardView({ league, boards, top3 }: { league: League; boar
         </div>
       </section>
     </>
+  );
+}
+
+/**
+ * LGE-04: friends added by code join the friends board. Until the backend keeps the weekly totals,
+ * a friend's XP this week is drawn from their seed so the board stays the same across visits.
+ */
+function useFriendBoard(server: Board, added: { code: string; name: string; seed: string }[], xpWeek: number): Board {
+  const known = new Set(server.members.map((m) => m.avatarSeed));
+  const extra: LeagueMember[] = added
+    .filter((f) => !known.has(f.seed))
+    .map((f) => {
+      const peer = PEERS.find((p) => p.seed === f.seed);
+      return { studentId: `stu-${f.seed}`, displayName: f.name, avatarSeed: f.seed, xp: 180 + (hashString(f.seed) % 1400), rank: 0, schoolId: peer?.school, trend: "same" as const };
+    });
+  const you = server.members.find((m) => m.isYou);
+  const meRow = you ?? ({ studentId: "you", displayName: "", avatarSeed: "", xp: xpWeek, rank: 0, isYou: true, trend: "same" } as LeagueMember);
+  const list = [...server.members.filter((m) => !m.isYou), ...extra, { ...meRow, xp: xpWeek }].sort((a, b) => b.xp - a.xp).map((m, i) => ({ ...m, rank: i + 1 }));
+  return { you: list.findIndex((m) => m.isYou) + 1, of: list.length, members: list };
+}
+
+function AddFriend({ ownCode }: { ownCode: string }) {
+  const c = useCopy(boardCopy);
+  const friends = useAccount((s) => s.friends);
+  const addFriend = useAccount((s) => s.addFriend);
+  const [code, setCode] = useState("");
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = code.replace(/[^a-z0-9]/gi, "").toUpperCase();
+    if (!clean) return;
+    if (clean === ownCode) return toast.error(c.friendSelf);
+    const peer = peerByCode(clean);
+    if (!peer) return toast.error(c.friendBad);
+    if (friends.some((f) => f.seed === peer.seed)) return toast(fill(c.friendAlready, { name: peer.name }));
+    addFriend({ code: clean, name: peer.name, seed: peer.seed });
+    toast.success(fill(c.friendAdded, { name: peer.name }));
+    setCode("");
+  };
+  return (
+    <form onSubmit={submit} className="mb-4 rounded-2xl bg-card p-4 ring-1 ring-border">
+      <p className="flex items-center gap-2 text-[15px] font-semibold">
+        <UserPlus className="size-4" aria-hidden />
+        {c.addFriend}
+      </p>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">{fill(c.addFriendHint, { code: ownCode })}</p>
+      <div className="mt-3 flex gap-2">
+        <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="TAHSIN2" aria-label={c.friendCode} autoCapitalize="characters" autoComplete="off" className="num h-11 flex-1 uppercase" maxLength={16} />
+        <Button type="submit" className="h-11 px-5" disabled={!code.trim()}>
+          {c.add}
+        </Button>
+      </div>
+    </form>
   );
 }
 

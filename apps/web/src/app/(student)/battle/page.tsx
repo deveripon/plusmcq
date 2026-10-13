@@ -5,6 +5,7 @@ import { Screen } from "@/components/shared/screen";
 import { PageHeader } from "@/components/shared/page-header";
 import { battleCopy, playCopy } from "@/features/play/copy";
 import { BattleHub } from "@/features/play/battle-hub";
+import { ParentGate } from "@/features/shell/parent-gate";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getCopy(battleCopy)).title };
@@ -19,7 +20,9 @@ export default async function BattlePage() {
   return (
     <Screen>
       <PageHeader title={c.title} subtitle={c.subtitle} back="/play" backLabel={pc.title} />
-      <BattleHub subjects={subjects.filter((s) => chapters.some((ch) => ch.subjectId === s.id))} chapters={chapters} />
+      <ParentGate feature="battles" back="/play">
+        <BattleHub subjects={subjects.filter((s) => chapters.some((ch) => ch.subjectId === s.id))} chapters={chapters} />
+      </ParentGate>
     </Screen>
   );
 }

@@ -15,6 +15,9 @@ import { fill } from "@/i18n/copy";
 import { classLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { CHILD_WEEKS, PAY_REQUESTS } from "@/data/parent";
+import { ME, SIBLING } from "@/data/people";
+import { linkCodeFor } from "@/lib/session";
+import { useAccount } from "@/stores/account-store";
 import { parentCopy } from "./copy";
 import { ChildSummary } from "./child-summary";
 
@@ -26,6 +29,17 @@ export function ParentHome({ guardian, kids }: { guardian: Guardian; kids: Stude
   const [active, setActive] = useState(kids[0].id);
   const [addOpen, setAddOpen] = useState(false);
   const [code, setCode] = useState("");
+  const linkChild = useAccount((s) => s.linkChild);
+  /** PAR-01: the 6-digit code from the child's Me page links the account; the server pages follow. */
+  function link() {
+    const found = [ME, SIBLING].find((s) => linkCodeFor(s.id) === code);
+    if (!found) return void toast.error(c.codeUnknown);
+    if (kids.some((k) => k.id === found.id)) return void toast(fill(c.alreadyLinked, { name: found.displayName }));
+    linkChild(found.id);
+    setAddOpen(false);
+    setCode("");
+    toast.success(fill(c.linkedName, { name: found.displayName }));
+  }
   const child = kids.find((k) => k.id === active)!;
   const req = PAY_REQUESTS[0];
   const requester = kids.find((k) => k.id === req?.from);
@@ -80,7 +94,7 @@ export function ParentHome({ guardian, kids }: { guardian: Guardian; kids: Stude
         title={c.addChild}
         description={c.addChildBody}
         footer={
-          <Button size="xl" className="w-full" disabled={code.length < 6} onClick={() => { setAddOpen(false); toast.success(c.linked); }}>
+          <Button size="xl" className="w-full" disabled={code.length < 6} onClick={link}>
             {c.link}
           </Button>
         }

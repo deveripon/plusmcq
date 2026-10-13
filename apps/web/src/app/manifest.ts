@@ -17,7 +17,9 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "bn",
     dir: "ltr",
     categories: ["education"],
+    // OFF-05: the Play Store app is this same site in a Trusted Web Activity.
     prefer_related_applications: false,
+    related_applications: [{ platform: "play", url: "https://play.google.com/store/apps/details?id=io.plusmcq.app", id: "io.plusmcq.app" }],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

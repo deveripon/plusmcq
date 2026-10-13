@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Building2, ChevronRight, ScrollText, SlidersHorizontal } from "lucide-react";
+import { Building2, ChevronRight, Radio, ScrollText, SlidersHorizontal } from "lucide-react";
 import { getBi, getCopy } from "@/i18n/get-copy";
 import { fill } from "@/i18n/copy";
 import { getFormat } from "@/lib/format.server";
@@ -28,7 +28,11 @@ export default async function ExamsHub() {
       <PageHeader title={c.hubTitle} subtitle={c.hubSubtitle} />
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0">
-          {next && <LiveNextCard exam={next} />}
+          {next ? <LiveNextCard exam={next} /> : <p className="rounded-3xl bg-card p-5 text-[15px] text-muted-foreground ring-1 ring-border">{c.noLive}</p>}
+          {/* The way into the live calendar on phones, where the side menu isn't shown. */}
+          <ListGroup className="mt-3">
+            <ListRow href="/live" leading={<IconTile className="bg-coral-soft text-coral-ink"><Radio /></IconTile>} title={c.liveRow} subtitle={c.liveRowSub} />
+          </ListGroup>
 
           <Section title={c.modelTests}>
             <ul className="grid gap-3 sm:grid-cols-3">

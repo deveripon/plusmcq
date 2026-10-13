@@ -4,6 +4,7 @@ import { getBi } from "@/i18n/get-copy";
 import { api } from "@/services";
 import { seeded } from "@/lib/random";
 import { GamePlayer } from "@/features/play/game-player";
+import { ParentGate } from "@/features/shell/parent-gate";
 
 type Props = PageProps<"/play/[mode]">;
 
@@ -28,5 +29,9 @@ export default async function GamePage(props: Props) {
   // Single-answer questions only: games move fast, stem sets need reading time.
   const pool = (await api.questions.search({ verified: true, version: me.version })).filter((q) => subjects.includes(q.subjectId) && q.format !== "stem");
   const deck = seeded(`${id}-${new Date().toISOString().slice(0, 13)}`).shuffle(pool);
-  return <GamePlayer mode={mode} pool={deck} />;
+  return (
+    <ParentGate feature="practice" back="/play">
+      <GamePlayer mode={mode} pool={deck} />
+    </ParentGate>
+  );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { toast } from "sonner";
 import { BellRing, Radio } from "lucide-react";
 import type { LiveExam } from "@plusmcq/contracts";
@@ -13,13 +12,15 @@ import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { subjectById } from "@/data/subjects";
 import { liveCopy } from "./copy";
+import { useAccount } from "@/stores/account-store";
 
 /** The next national test, with countdown and one-tap registration (LIV-01). */
 export function LiveNextCard({ exam }: { exam: LiveExam }) {
   const c = useCopy(liveCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
-  const [registered, setRegistered] = useState(exam.status === "lobby");
+  const registered = useAccount((s) => s.registeredLive.includes(exam.id));
+  const toggle = useAccount((s) => s.toggleLive);
   const subject = subjectById.get(exam.subjectIds[0]);
   const lobby = exam.status === "lobby";
   return (
@@ -64,8 +65,8 @@ export function LiveNextCard({ exam }: { exam: LiveExam }) {
             size="xl"
             variant="marigold"
             onClick={() => {
-              setRegistered(true);
-              toast.success(c.registeredYes);
+              toggle(exam.id, { title: exam.title, startsAt: exam.startsAt });
+              toast.success(c.registeredYes, { description: c.reminderNote });
             }}
           >
             {c.register}

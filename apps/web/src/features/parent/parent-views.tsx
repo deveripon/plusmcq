@@ -19,7 +19,8 @@ import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
 import { cn } from "@/lib/utils";
 import { useAccount } from "@/stores/account-store";
-import { CHILD_WEEKS, PARENT_CONTROLS, REPORT_HISTORY } from "@/data/parent";
+import { CHILD_WEEKS, REPORT_HISTORY } from "@/data/parent";
+import { controlsFor, useParentControls, type ParentControls } from "@/stores/parent-controls";
 import { parentCopy } from "./copy";
 
 /** PAR-03: the weekly SMS or WhatsApp report. */
@@ -119,29 +120,36 @@ export function ParentPay({ kids, prices, family }: { kids: Student[]; prices: P
   );
 }
 
-/** PAR-07: controls a child can't change. */
-export function ParentSettings({ guardian }: { guardian: Guardian }) {
+/** PAR-07: controls a child can't change; they take effect in that child's app. */
+export function ParentSettings({ guardian, kids }: { guardian: Guardian; kids: Student[] }) {
   const c = useCopy(parentCopy);
   const { fmt } = usePrefs();
-  const [ctl, setCtl] = useState(PARENT_CONTROLS);
+  const [childId, setChildId] = useState(kids[0]?.id ?? "");
+  const byChild = useParentControls((s) => s.byChild);
+  const setFor = useParentControls((s) => s.setFor);
+  const ctl = controlsFor(byChild, childId);
+  const [limit, setLimit] = useState<number | null>(null);
   const router = useRouter();
   const signOut = useAccount((s) => s.signOut);
-  const set = (patch: Partial<typeof ctl>) => {
-    setCtl((x) => ({ ...x, ...patch }));
+  const set = (patch: Partial<ParentControls>) => {
+    setFor(childId, patch);
     toast(c.saved, { duration: 1200 });
   };
+  const child = kids.find((k) => k.id === childId);
   return (
     <div className="space-y-6">
+      {kids.length > 1 && <Segmented value={childId} onChange={(v) => { setChildId(v); setLimit(null); }} options={kids.map((k) => ({ value: k.id, label: k.displayName }))} />}
+      {child && <p className="-mt-3 text-[13.5px] text-muted-foreground">{fill(c.controlsFor, { name: child.displayName })}</p>}
       <ListGroup>
         <div className="px-4 py-3.5">
           <div className="flex items-baseline justify-between">
             <p className="text-[15px]">{c.dailyLimit}</p>
-            <span className="num text-sm font-semibold">{fmt.duration(ctl.dailyLimitMinutes * 60)}</span>
+            <span className="num text-sm font-semibold">{fmt.duration((limit ?? ctl.dailyLimitMinutes) * 60)}</span>
           </div>
           <p className="text-[13px] text-muted-foreground">{c.dailyLimitSub}</p>
-          <Slider className="mt-4" value={[ctl.dailyLimitMinutes]} min={30} max={240} step={15} onValueChange={([v]) => setCtl((x) => ({ ...x, dailyLimitMinutes: v }))} aria-label={c.dailyLimit} />
+          <Slider className="mt-4" value={[limit ?? ctl.dailyLimitMinutes]} min={30} max={240} step={15} onValueChange={([v]) => setLimit(v)} onValueCommit={([v]) => { set({ dailyLimitMinutes: v }); setLimit(null); }} aria-label={c.dailyLimit} />
         </div>
-        <ListRow title={c.bedtime} subtitle={fill(c.bedtimeSub, { from: ctl.bedtime.from, to: ctl.bedtime.to })} trailing={<Switch defaultChecked aria-label={c.bedtime} />} />
+        <ListRow title={c.bedtime} subtitle={fill(c.bedtimeSub, { from: ctl.bedtime.from, to: ctl.bedtime.to })} trailing={<Switch checked={ctl.bedtimeOn} onCheckedChange={(v) => set({ bedtimeOn: v })} aria-label={c.bedtime} />} />
         <ListRow title={c.battles} trailing={<Switch checked={ctl.battles} onCheckedChange={(v) => set({ battles: v })} aria-label={c.battles} />} />
         <ListRow title={c.boards} trailing={<Switch checked={ctl.publicLeaderboards} onCheckedChange={(v) => set({ publicLeaderboards: v })} aria-label={c.boards} />} />
         <ListRow title={c.tutor} trailing={<Switch checked={ctl.aiTutor} onCheckedChange={(v) => set({ aiTutor: v })} aria-label={c.tutor} />} />

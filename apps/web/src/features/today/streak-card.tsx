@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarOff, Check, Snowflake } from "lucide-react";
+import { CalendarOff, Check, RotateCcw, Snowflake } from "lucide-react";
 import { Emoji3D } from "@/components/media/emoji-3d";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { ResponsiveSheet } from "@/components/shared/responsive-sheet";
@@ -12,17 +12,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { usePrefs } from "@/components/providers/prefs-provider";
 import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
-import { useProgress } from "@/stores/progress-store";
+import { FREEZE_COST, MAX_FREEZES, useProgress } from "@/stores/progress-store";
 import { cn } from "@/lib/utils";
-import type { StreakState } from "@plusmcq/contracts";
+import { addDays, dayKey } from "@/lib/day";
+import { ForwardLink } from "@/components/shared/nav-link";
 import { PAUSE_WINDOWS } from "@/data/progress";
+import { BADGES } from "@/data/game";
+import { useNow } from "@/hooks/use-clock";
 import { todayCopy } from "./copy";
 
 /**
  * Streak and today's target together (STK-02…06): the reason to open the app every day.
  * The week runs Saturday to Friday, as the school week does in Bangladesh.
  */
-export function StreakCard({ history }: { history: StreakState["history"] }) {
+export function StreakCard() {
   const c = useCopy(todayCopy);
   const bi = useBi();
   const { fmt, locale } = usePrefs();
@@ -32,11 +35,25 @@ export function StreakCard({ history }: { history: StreakState["history"] }) {
   const done = useProgress((s) => s.todayDone);
   const target = useProgress((s) => s.todayTarget);
   const pausedDays = useProgress((s) => s.pausedDays);
+  const activeDays = useProgress((s) => s.activeDays);
+  const frozenDays = useProgress((s) => s.frozenDays);
+  const xp = useProgress((s) => s.xp);
+  const repair = useProgress((s) => s.repair);
+  const buyFreeze = useProgress((s) => s.buyFreeze);
+  const now = useNow();
   const setPausedDays = useProgress((s) => s.setPausedDays);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
-  const last7 = history.slice(-7);
+  const today = dayKey(now);
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(today, i - 6);
+    return { date, done: activeDays.includes(date), frozen: frozenDays.includes(date) };
+  });
+  // STK-03: the next streak badge tier.
+  const tiers = BADGES.find((b) => b.id === "warrior-7")?.tiers ?? [7, 20, 50, 100];
+  const nextTier = tiers.find((t) => t > streak);
+  const repairOpen = repair && Date.parse(repair.until) > now;
   const weekday = new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { weekday: "narrow", timeZone: "Asia/Dhaka" });
   const ratio = Math.min(1, done / target);
 
@@ -74,26 +91,58 @@ export function StreakCard({ history }: { history: StreakState["history"] }) {
                   d.frozen && "bg-lagoon-soft text-lagoon-ink",
                   paused && "bg-muted text-muted-foreground",
                   !d.done && !d.frozen && !isToday && !paused && "bg-muted text-muted-foreground/50",
-                  isToday && (ratio >= 1 ? "bg-primary text-primary-foreground" : "ring-2 ring-marigold ring-offset-2 ring-offset-card"),
+                  isToday && (ratio >= 1 || d.done ? "bg-primary text-primary-foreground" : "ring-2 ring-marigold ring-offset-2 ring-offset-card"),
                 )}
                 aria-label={d.date}
               >
-                {d.frozen ? <Snowflake className="size-4" /> : (d.done && !isToday) || (isToday && ratio >= 1) ? <Check className="size-4" strokeWidth={3} /> : isToday ? fmt.num(Number(d.date.slice(-2))) : "·"}
+                {d.frozen ? <Snowflake className="size-4" /> : d.done || (isToday && ratio >= 1) ? <Check className="size-4" strokeWidth={3} /> : isToday ? fmt.num(Number(d.date.slice(-2))) : "·"}
               </span>
             </li>
           );
         })}
       </ol>
 
+      {repairOpen && repair && (
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-coral-soft p-3.5 text-coral-ink">
+          <RotateCcw className="size-5 shrink-0" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{fill(c.repairTitle, { n: fmt.num(repair.lost) })}</p>
+            <p className="text-[13px]" suppressHydrationWarning>
+              {fill(c.repairBody, { t: fmt.relative(repair.until), d: fmt.num(repair.done) })}
+            </p>
+          </div>
+          <Button asChild size="lg" className="rounded-xl bg-coral text-white hover:bg-coral/90">
+            <ForwardLink href="/practice/daily">{c.repairCta}</ForwardLink>
+          </Button>
+        </div>
+      )}
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 text-[13.5px]">
-        <span className="font-medium text-foreground/80">{ratio >= 1 ? c.targetDone : fill(c.targetLeft, { n: fmt.num(Math.max(0, target - done)) })}</span>
+        <span className="font-medium text-foreground/80">
+          {ratio >= 1 ? c.targetDone : fill(c.targetLeft, { n: fmt.num(Math.max(0, target - done)) })}
+          {nextTier && <span className="block text-[12.5px] font-normal text-muted-foreground">{fill(c.nextBadge, { n: fmt.num(nextTier - streak), badge: bi(BADGES.find((b) => b.id === "warrior-7")!.name).replace(/\d+|[০-৯]+/, fmt.num(nextTier)) })}</span>}
+        </span>
         <span className="flex items-center gap-1">
           <Popover>
             <PopoverTrigger className="inline-flex h-8 items-center gap-1.5 rounded-full bg-lagoon-soft px-3 font-medium text-lagoon-ink">
               <Snowflake className="size-3.5" aria-hidden />
               {fill(c.freezes, { n: fmt.num(freezes) })}
             </PopoverTrigger>
-            <PopoverContent className="w-72 text-sm">{c.freezeInfo}</PopoverContent>
+            <PopoverContent className="w-72 text-sm">
+              <p>{fill(c.freezeInfo, { cost: fmt.num(FREEZE_COST), max: fmt.num(MAX_FREEZES) })}</p>
+              <Button
+                size="lg"
+                variant="secondary"
+                className="mt-3 w-full rounded-xl"
+                disabled={freezes >= MAX_FREEZES || xp < FREEZE_COST}
+                onClick={() => {
+                  if (buyFreeze()) toast.success(c.freezeBought);
+                }}
+              >
+                <Snowflake />
+                {freezes >= MAX_FREEZES ? fill(c.freezeFull, { max: fmt.num(MAX_FREEZES) }) : xp < FREEZE_COST ? fill(c.freezePoor, { n: fmt.num(FREEZE_COST - xp) }) : fill(c.buyFreeze, { cost: fmt.num(FREEZE_COST) })}
+              </Button>
+            </PopoverContent>
           </Popover>
           <button type="button" onClick={() => setPauseOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-medium text-muted-foreground hover:bg-muted">
             <CalendarOff className="size-3.5" aria-hidden />

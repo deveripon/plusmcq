@@ -42,6 +42,7 @@ export function createHttpApi(options: HttpClientOptions): Api {
       bookmarks: () => http.get("/v1/me/bookmarks"),
       weakTopics: () => http.get("/v1/me/topics/weak"),
       strongTopics: () => http.get("/v1/me/topics/strong"),
+      homework: () => http.get("/v1/me/homework"),
     },
     exams: {
       modelTests: () => http.get("/v1/exams/model"),
@@ -70,6 +71,8 @@ export function createHttpApi(options: HttpClientOptions): Api {
       validateCoupon: (code) => http.get(`/v1/coupons/${enc(code)}`),
     },
     account: {
+      findBatch: (code) => http.get(`/v1/batches/by-code/${enc(code)}`),
+      session: () => http.get("/v1/me/session"),
       me: () => http.get("/v1/me"),
       guardian: () => http.get("/v1/me/guardian"),
       children: () => http.get("/v1/guardian/children"),
@@ -84,6 +87,7 @@ export function createHttpApi(options: HttpClientOptions): Api {
       papers: () => http.get("/v1/org/papers"),
       paper: (id) => http.get(`/v1/org/papers/${enc(id)}`),
       invoices: () => http.get("/v1/org/invoices"),
+      students: () => http.get("/v1/org/students"),
     },
     studio: {
       staff: () => http.get("/v1/studio/staff"),

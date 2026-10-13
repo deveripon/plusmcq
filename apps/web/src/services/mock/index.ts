@@ -1,5 +1,8 @@
 import type { Api, ChapterProgress, PracticeQuery, PracticeSet, QuestionSearch } from "../api/types";
-import type { Bilingual, MasteryLevel, Question, StemSet } from "@plusmcq/contracts";
+import type { Batch, Bilingual, Guardian, Institution, MasteryLevel, Question, StemSet, Student, Teacher } from "@plusmcq/contracts";
+import { currentSession } from "../session-registry";
+import { NEW_STUDENT_ID, placedLevelOf, unpackPlacement, type AppSession, type SessionBatch } from "@/lib/session";
+import { dateKey } from "@/lib/time";
 import { seeded } from "@/lib/random";
 import { SUBJECTS, subjectById, subjectBySlug, subjectsForStudent } from "@/data/subjects";
 import { chapterById, chaptersOf, topicById, topicsOf } from "@/data/syllabus";
@@ -8,7 +11,6 @@ import { QUESTIONS, STEM_SETS, questionById, stemSetById } from "@/data/question
 import {
   BOOKMARKS,
   CONTINUE,
-  DAILY_CHALLENGE,
   LEADERBOARDS,
   LEAGUE,
   MASTERY,
@@ -25,13 +27,69 @@ import { BADGES, GAME_MODES, SEASON_EVENTS } from "@/data/game";
 import { COUPONS, ENTITLEMENTS, PAYMENTS, PLUS_PRICES, FAMILY_PRICE } from "@/data/billing";
 import { DEVICES } from "@/data/account";
 import { GUARDIAN, ME, SIBLING } from "@/data/people";
-import { ASSIGNMENTS, BATCHES, ORG, PAPERS, SEAT_INVOICES, TEACHERS, batchById, paperById } from "@/data/institution";
+import { CHILD_SAFE } from "@/data/defaults";
+import { ASSIGNMENTS, BATCHES, ORG, ORG_STUDENTS, PAPERS, SEAT_INVOICES, TEACHERS, batchById, paperById } from "@/data/institution";
 import { ADMIN_USERS, AUDIT_LOG, CORRECTION_QUEUE, COVERAGE, GENERATOR_SAMPLE, IMPORT_ISSUES, IMPORT_JOBS, ITEM_STATS, LIVE_CONTROL, LIVE_FLAGS, MEDIA, RECON_ROWS, REVIEW_ITEMS, STAFF, SUPPORT_MACROS, SUPPORT_TICKETS, SYLLABUS_EDITIONS } from "@/data/studio";
 
 const resolve = <T,>(value: T): Promise<T> => Promise.resolve(value);
 const byIds = (ids: string[]) => ids.map((id) => questionById.get(id)).filter((q): q is Question => Boolean(q));
 
 const LEVEL_ORDER: MasteryLevel[] = ["not-started", "attempted", "familiar", "proficient", "mastered"];
+
+/* ------------------------------------------------------------------ */
+/* Who is asking                                                       */
+/* ------------------------------------------------------------------ */
+
+interface Viewer {
+  session: AppSession | null;
+  student: Student;
+  /** A new account: no seeded history anywhere. */
+  fresh: boolean;
+}
+
+function studentOf(session: AppSession | null): Student {
+  const st = session?.student;
+  if (!st) return ME;
+  const fresh = session.kind === "new";
+  const base = !fresh && st.displayName === SIBLING.displayName ? SIBLING : ME;
+  return {
+    ...base,
+    id: fresh ? NEW_STUDENT_ID : base.id,
+    displayName: st.displayName,
+    fullName: fresh ? st.displayName : base.fullName,
+    avatarSeed: st.avatarSeed,
+    classLevel: st.classLevel,
+    group: st.classLevel >= 9 ? st.group : "general",
+    version: st.version,
+    goal: st.goal,
+    examDate: st.examDate ?? base.examDate,
+    schoolId: st.schoolId,
+    districtId: st.districtId ?? base.districtId,
+    joinedAt: fresh ? session.createdAt : base.joinedAt,
+    phone: session.phone ?? (fresh ? undefined : base.phone),
+    privacy: fresh ? CHILD_SAFE : base.privacy,
+    guardianIds: fresh ? [] : base.guardianIds,
+  };
+}
+
+async function viewer(): Promise<Viewer> {
+  const session = await currentSession();
+  const student = studentOf(session);
+  // Only the demo student carries the seeded history; her younger brother on the shared phone has his own, kept on the phone.
+  return { session, student, fresh: session?.kind === "new" || student.id === SIBLING.id };
+}
+
+/** Subjects for a student, with the optional 4th subject last (SYL-05). */
+function subjectsOf(student: Student, optional?: string) {
+  const list = subjectsForStudent(student.classLevel, student.group);
+  if (!optional) return list;
+  return [...list.filter((s) => s.id !== optional), ...list.filter((s) => s.id === optional)];
+}
+
+/** Chapter levels a new account starts with: from the placement quiz, otherwise not started. */
+function placedLevel(session: AppSession | null, chapterId: string): MasteryLevel {
+  return placedLevelOf(session?.placement, chapterId);
+}
 
 /** Pulls in the shared passage for stem questions and keeps each set's questions together. */
 function withStemSets(questions: Question[]): { questions: Question[]; stemSets: StemSet[] } {
@@ -60,12 +118,12 @@ function withStemSets(questions: Question[]): { questions: Question[]; stemSets:
   return { questions: out, stemSets: sets };
 }
 
-function pool(version: "bn" | "en" = ME.version) {
+function pool(version: "bn" | "en") {
   return QUESTIONS.filter((q) => q.verified && q.version === version);
 }
 
-function practiceSet(query: PracticeQuery): PracticeSet {
-  const version = query.version ?? ME.version;
+function practiceSet(query: PracticeQuery, me: Student = ME, weakTopicIds: string[] = WEAK_TOPICS): PracticeSet {
+  const version = query.version ?? me.version;
   const count = query.count ?? 10;
   const rng = seeded(`${query.mode}-${query.id ?? ""}-${count}`);
   let picked: Question[] = [];
@@ -94,13 +152,14 @@ function practiceSet(query: PracticeQuery): PracticeSet {
       break;
     }
     case "quick": {
-      const mine = new Set(subjectsForStudent(ME.classLevel, ME.group).map((s) => s.id));
+      const mine = new Set(subjectsForStudent(me.classLevel, me.group).map((s) => s.id));
       picked = rng.shuffle(pool(version).filter((q) => mine.has(q.subjectId) && q.format !== "stem")).slice(0, count);
       title = { bn: "দ্রুত অনুশীলন", en: "Quick practice" };
       break;
     }
     case "tag": {
-      picked = rng.shuffle(pool(version).filter((q) => q.tag === query.id)).slice(0, count);
+      const mine = new Set(subjectsForStudent(me.classLevel, me.group).map((s) => s.id));
+      picked = rng.shuffle(pool(version).filter((q) => q.tag === query.id && mine.has(q.subjectId))).slice(0, count);
       const names: Record<string, Bilingual> = {
         conceptual: { bn: "ধারণামূলক প্রশ্ন", en: "Conceptual questions" },
         formula: { bn: "সূত্রভিত্তিক প্রশ্ন", en: "Formula questions" },
@@ -112,33 +171,66 @@ function practiceSet(query: PracticeQuery): PracticeSet {
       break;
     }
     case "board": {
-      picked = rng.shuffle(pool(version).filter((q) => q.board && (!query.id || q.subjectId === query.id))).slice(0, count);
-      title = { bn: "বোর্ড প্রশ্ন অনুশীলন", en: "Board question practice" };
-      backHref = "/boards";
+      const subjectId = query.id && subjectById.has(query.id) ? query.id : undefined;
+      const mine = new Set(subjectsForStudent(me.classLevel, me.group).map((s) => s.id));
+      picked = rng
+        .shuffle(pool(version).filter((q) => q.board && (subjectId ? q.subjectId === subjectId : mine.has(q.subjectId)) && (!query.board || q.board.board === query.board) && (!query.year || q.board.year === query.year)))
+        .slice(0, count);
+      // A board and year with few tagged questions practises that year's paper instead (PRC-05).
+      if (query.board && query.year && picked.length < 5 && subjectId) picked = byIds(boardPaper(query.board, query.year, subjectId).questionIds);
+      title = query.board && query.year ? { bn: `বোর্ড প্রশ্ন · ${query.year}`, en: `Board questions · ${query.year}` } : { bn: "বোর্ড প্রশ্ন অনুশীলন", en: "Board question practice" };
+      backHref = query.board && query.year ? `/boards/${query.board}/${query.year}?s=${subjectId ?? ""}` : "/boards";
       break;
     }
     case "weak": {
-      const weak = new Set(WEAK_TOPICS.map((t) => topicById.get(t)?.chapterId));
-      picked = rng.shuffle(pool(version).filter((q) => weak.has(q.chapterId))).slice(0, count);
+      // The student's three weakest topics, then the rest of their chapters (PRC-06).
+      const ids = query.topicIds?.length ? query.topicIds : weakTopicIds;
+      const weakTopics = new Set(ids.slice(0, 3));
+      const weakChapters = new Set(ids.slice(0, 3).map((t) => topicById.get(t)?.chapterId));
+      const mine = new Set(subjectsForStudent(me.classLevel, me.group).map((s) => s.id));
+      const inTopics = pool(version).filter((q) => weakTopics.has(q.topicId));
+      const inChapters = pool(version).filter((q) => !weakTopics.has(q.topicId) && weakChapters.has(q.chapterId));
+      const rest = pool(version).filter((q) => mine.has(q.subjectId) && !weakChapters.has(q.chapterId));
+      picked = [...rng.shuffle(inTopics), ...rng.shuffle(inChapters), ...rng.shuffle(rest)].slice(0, query.count ?? 20);
       title = { bn: "দুর্বল টপিক", en: "Weak topics" };
       backHref = "/progress";
       break;
     }
     case "review": {
-      picked = byIds(REVIEW_DUE);
+      picked = byIds(query.questionIds ?? REVIEW_DUE);
       title = { bn: "আজকের রিভিশন", en: "Today's review" };
       backHref = "/review";
       break;
     }
     case "mistakes": {
-      picked = byIds(MISTAKES.filter((m) => !m.resolved).map((m) => m.questionId));
-      title = { bn: "ভুলগুলো আবার", en: "Retry mistakes" };
+      picked = byIds(query.questionIds ?? MISTAKES.filter((m) => !m.resolved).map((m) => m.questionId));
+      title = query.title ?? { bn: "ভুলগুলো আবার", en: "Retry mistakes" };
       backHref = "/review/mistakes";
       break;
     }
+    case "set": {
+      picked = byIds(query.questionIds ?? []);
+      title = query.title ?? title;
+      backHref = query.backHref ?? backHref;
+      break;
+    }
     case "daily": {
-      picked = byIds(DAILY_CHALLENGE.questionIds);
+      // Ten mixed questions, the same for everyone in the class today (STK-01).
+      const mine = new Set(subjectsForStudent(me.classLevel, me.group).map((s) => s.id));
+      const daily = seeded(`daily-${dateKey()}-${me.classLevel}-${me.group}-${version}`);
+      const candidates = pool(version).filter((q) => mine.has(q.subjectId) && q.format !== "stem");
+      picked = daily.shuffle(candidates).slice(0, 10);
       title = { bn: "আজকের চ্যালেঞ্জ", en: "Daily challenge" };
+      break;
+    }
+    case "warmup": {
+      // Five questions from the student's own first chapter: a first win in two minutes (ONB-06).
+      const first = query.id ? chapterById.get(query.id) : undefined;
+      const inChapter = pool(version).filter((q) => q.chapterId === first?.id && q.format !== "stem");
+      const easyFirst = [...inChapter].sort((a, b) => ["easy", "medium", "hard"].indexOf(a.difficulty) - ["easy", "medium", "hard"].indexOf(b.difficulty));
+      const sameSubject = pool(version).filter((q) => first && q.subjectId === first.subjectId && q.chapterId !== first.id && q.difficulty !== "hard" && q.format !== "stem");
+      picked = [...easyFirst, ...rng.shuffle(sameSubject)].slice(0, 5);
+      title = { bn: "প্রথম পাঁচটি প্রশ্ন", en: "Your first five" };
       break;
     }
     case "similar": {
@@ -207,11 +299,25 @@ function chapterProgress(subjectId: string): ChapterProgress[] {
   });
 }
 
+/** Model tests and finals for the student's own class and subjects. */
+function forClass(subjectIds: string[], student: Student) {
+  const mine = new Set(subjectsForStudent(student.classLevel, student.group).map((s) => s.id));
+  return subjectIds.some((id) => mine.has(id));
+}
+
+/** A batch a new workspace created, as the rest of the org screens expect it (BAT-01). */
+function batchFromSession(b: SessionBatch): Batch {
+  return { id: b.id, name: b.name, classLevel: b.cls, subjectIds: b.subjects, teacherIds: [], studentIds: [], schedule: b.schedule, joinCode: b.code, startedOn: b.start };
+}
+
 export const mockApi: Api = {
   catalog: {
     allSubjects: () => resolve(SUBJECTS),
-    subjectsFor: async (classLevel, group) => subjectsForStudent(classLevel, group),
-    subject: async (idOrSlug, classLevel = ME.classLevel) => subjectById.get(idOrSlug) ?? subjectBySlug(classLevel, idOrSlug),
+    subjectsFor: async (classLevel, group) => {
+      const v = await viewer();
+      return subjectsOf({ ...v.student, classLevel, group }, v.session?.student?.optionalSubjectId);
+    },
+    subject: async (idOrSlug, classLevel) => subjectById.get(idOrSlug) ?? subjectBySlug(classLevel ?? (await viewer()).student.classLevel, idOrSlug),
     chapters: async (subjectId) => chaptersOf(subjectId),
     chapter: async (id) => chapterById.get(id),
     topics: async (chapterId) => topicsOf(chapterId),
@@ -223,18 +329,36 @@ export const mockApi: Api = {
   questions: {
     byIds: async (ids) => byIds(ids),
     get: async (id) => questionById.get(id),
-    practiceSet: async (query) => practiceSet(query),
+    practiceSet: async (query) => {
+      const v = await viewer();
+      return practiceSet(query, v.student, v.fresh ? [] : WEAK_TOPICS);
+    },
     search: async (query) => QUESTIONS.filter((q) => matches(q, query)),
     stemSets: async (ids) => STEM_SETS.filter((s) => ids.includes(s.id)),
-    similar: async (id) => practiceSet({ mode: "similar", id }).questions[0],
+    similar: async (id) => practiceSet({ mode: "similar", id }, (await viewer()).student).questions[0],
     count: async (query) => QUESTIONS.filter((q) => matches(q, query)).length,
   },
   progress: {
-    mastery: () => resolve(MASTERY),
-    chapterProgress: async (subjectId) => chapterProgress(subjectId),
-    subjectProgress: async (subjectIds) =>
-      subjectIds.map((subjectId) => {
-        const cps = chapterProgress(subjectId);
+    mastery: async () => {
+      const v = await viewer();
+      if (!v.fresh) return MASTERY;
+      return Object.entries(unpackPlacement(v.session?.placement)).flatMap(([chapterId, level]) => topicsOf(chapterId).map((t) => ({ topicId: t.id, level, answered: 0, correct: 0 })));
+    },
+    chapterProgress: async (subjectId) => {
+      const v = await viewer();
+      if (!v.fresh) return chapterProgress(subjectId);
+      return chaptersOf(subjectId).map((c) => {
+        const level = placedLevel(v.session, c.id);
+        const total = topicsOf(c.id).length;
+        return { chapterId: c.id, answered: 0, correct: 0, topicsTotal: total, topicsStarted: level === "not-started" ? 0 : total, topicsMastered: level === "mastered" ? total : 0, level };
+      });
+    },
+    subjectProgress: async (subjectIds) => {
+      const v = await viewer();
+      return subjectIds.map((subjectId) => {
+        const cps = v.fresh
+          ? chaptersOf(subjectId).map((c) => ({ answered: 0, correct: 0, topicsTotal: topicsOf(c.id).length, topicsStarted: placedLevel(v.session, c.id) === "not-started" ? 0 : topicsOf(c.id).length }))
+          : chapterProgress(subjectId);
         const topicsTotal = cps.reduce((s, c) => s + c.topicsTotal, 0);
         return {
           subjectId,
@@ -242,65 +366,162 @@ export const mockApi: Api = {
           correct: cps.reduce((s, c) => s + c.correct, 0),
           coverage: topicsTotal ? cps.reduce((s, c) => s + c.topicsStarted, 0) / topicsTotal : 0,
         };
-      }),
-    continueWhere: () => resolve(CONTINUE),
-    streak: () => resolve(STREAK),
-    activity: () => resolve(ACTIVITY),
-    mistakes: async () =>
-      MISTAKES.map((m) => ({ ...m, question: questionById.get(m.questionId)! })).filter((m) => m.question),
-    reviewDue: async () => byIds(REVIEW_DUE),
-    bookmarks: async () => BOOKMARKS.map((b) => ({ ...b, question: questionById.get(b.questionId)! })),
-    weakTopics: async () => WEAK_TOPICS.map((id) => topicById.get(id)!).filter(Boolean),
-    strongTopics: async () => STRONG_TOPICS.map((id) => topicById.get(id)!).filter(Boolean),
+      });
+    },
+    continueWhere: async () => {
+      const v = await viewer();
+      if (!v.fresh) return CONTINUE;
+      // A new student starts at the first chapter of their first subject that has questions.
+      const subjects = subjectsOf(v.student, v.session?.student?.optionalSubjectId);
+      for (const subject of subjects) {
+        for (const chapter of chaptersOf(subject.id)) {
+          const n = pool(v.student.version).filter((q) => q.chapterId === chapter.id).length;
+          const topic = topicsOf(chapter.id)[0];
+          if (n > 0 && topic) return { chapterId: chapter.id, topicId: topic.id, answered: 0, of: Math.min(10, n), at: v.session!.createdAt };
+        }
+      }
+      return CONTINUE;
+    },
+    streak: async () => {
+      const v = await viewer();
+      if (!v.fresh) return STREAK;
+      return { current: 0, longest: 0, lastActive: dateKey(0), freezes: 0, pausedDays: [], history: Array.from({ length: 14 }, (_, i) => ({ date: dateKey(i - 13), done: false })) };
+    },
+    activity: async () => ((await viewer()).fresh ? [] : ACTIVITY),
+    mistakes: async () => ((await viewer()).fresh ? [] : MISTAKES.map((m) => ({ ...m, question: questionById.get(m.questionId)! })).filter((m) => m.question)),
+    reviewDue: async () => ((await viewer()).fresh ? [] : byIds(REVIEW_DUE)),
+    bookmarks: async () => ((await viewer()).fresh ? [] : BOOKMARKS.map((b) => ({ ...b, question: questionById.get(b.questionId)! }))),
+    weakTopics: async () => ((await viewer()).fresh ? [] : WEAK_TOPICS.map((id) => topicById.get(id)!).filter(Boolean)),
+    strongTopics: async () => ((await viewer()).fresh ? [] : STRONG_TOPICS.map((id) => topicById.get(id)!).filter(Boolean)),
+    homework: async () => {
+      const batches = (await viewer()).session?.batches ?? (await currentSession() ? [] : ["b-ssc28-a"]);
+      return ASSIGNMENTS.filter((a) => batches.includes(a.batchId)).map((a) => ({ ...a, batchName: batchById.get(a.batchId)?.name ?? "", orgName: ORG.name }));
+    },
   },
   exams: {
-    modelTests: () => resolve(MODEL_TESTS),
-    finalTests: () => resolve(FINAL_TESTS),
+    modelTests: async () => {
+      const v = await viewer();
+      return MODEL_TESTS.filter((e) => forClass(e.subjectIds, v.student));
+    },
+    finalTests: async () => {
+      const v = await viewer();
+      return FINAL_TESTS.filter((e) => forClass(e.subjectIds, v.student));
+    },
     exam: async (id) => [...MODEL_TESTS, ...FINAL_TESTS, ...LIVE_EXAMS].find((e) => e.id === id),
-    liveExams: async () => LIVE_EXAMS.map(freshLobby),
+    liveExams: async () => {
+      const v = await viewer();
+      return LIVE_EXAMS.filter((e) => e.classLevel === v.student.classLevel || (v.student.classLevel === 10 && e.classLevel === 9) || (v.student.classLevel === 12 && e.classLevel === 11)).map(freshLobby);
+    },
     live: async (id) => {
       const exam = liveById.get(id);
       return exam ? freshLobby(exam) : undefined;
     },
-    merit: async (id) => meritList(id),
-    history: () => resolve(EXAM_HISTORY),
-    result: async (examId) => EXAM_HISTORY.find((h) => h.exam.id === examId),
+    merit: async (id) => {
+      const v = await viewer();
+      const list = meritList(id);
+      return v.fresh ? { ...list, you: undefined } : list;
+    },
+    history: async () => ((await viewer()).fresh ? [] : EXAM_HISTORY),
+    result: async (examId) => ((await viewer()).fresh ? undefined : EXAM_HISTORY.find((h) => h.exam.id === examId)),
     saveAnswers: async () => {},
     submit: async () => ({ accepted: true }),
     boardPaper: async (board, year, subjectId) => boardPaper(board, year, subjectId),
   },
   game: {
-    badges: async () =>
-      BADGES.map((b) => {
-        const value = BADGE_VALUES[b.id] ?? 0;
-        return { ...b, value, earnedAt: value >= b.target ? EARNED_AT[b.id] : undefined };
-      }),
-    league: () => resolve(LEAGUE),
-    leaderboard: async (scope) => LEADERBOARDS[scope],
+    badges: async () => {
+      const v = await viewer();
+      return BADGES.map((b) => {
+        const value = v.fresh ? 0 : (BADGE_VALUES[b.id] ?? 0);
+        return { ...b, value, earnedAt: !v.fresh && value >= b.target ? EARNED_AT[b.id] : undefined };
+      });
+    },
+    league: async () => {
+      const v = await viewer();
+      if (!v.fresh) return LEAGUE;
+      // A new student joins a Bronze league at the bottom with 0 XP this week.
+      const others = LEAGUE.members.filter((m) => !m.isYou).slice(0, 29).map((m, i) => ({ ...m, rank: i + 1, xp: Math.round(m.xp * 0.35) }));
+      return { ...LEAGUE, id: "lg-new", tier: "bronze" as const, members: [...others, { studentId: NEW_STUDENT_ID, displayName: v.student.displayName, avatarSeed: v.student.avatarSeed, xp: 0, rank: 30, isYou: true, trend: "same" as const }] };
+    },
+    leaderboard: async (scope) => {
+      const v = await viewer();
+      const board = LEADERBOARDS[scope];
+      if (!v.fresh) return board;
+      const you = { studentId: NEW_STUDENT_ID, displayName: v.student.displayName, avatarSeed: v.student.avatarSeed, xp: 0, rank: 1, isYou: true, trend: "same" as const };
+      // A new student has no friends yet (LGE-04); they add them by code.
+      if (scope === "friends") return { you: 1, of: 1, members: [you] };
+      return { you: board.of + 1, of: board.of + 1, members: board.members.filter((m) => !m.isYou) };
+    },
     modes: () => resolve(GAME_MODES),
     events: () => resolve(SEASON_EVENTS),
   },
   commerce: {
     prices: async () => [...PLUS_PRICES, FAMILY_PRICE],
     entitlements: async (plan) => ENTITLEMENTS[plan],
-    payments: () => resolve(PAYMENTS),
+    payments: async () => ((await viewer()).fresh ? [] : PAYMENTS),
     validateCoupon: async (code) => COUPONS.find((c) => c.code.toLowerCase() === code.trim().toLowerCase()) ?? null,
   },
   account: {
-    me: () => resolve(ME),
-    guardian: () => resolve(GUARDIAN),
-    children: () => resolve([ME, SIBLING]),
-    devices: () => resolve(DEVICES),
+    findBatch: async (code) => {
+      const b = BATCHES.find((x) => x.joinCode.replace(/[^A-Z0-9]/gi, "").toUpperCase() === code.replace(/[^A-Z0-9]/gi, "").toUpperCase());
+      return b ? { orgId: ORG.id, orgName: ORG.name, batchId: b.id, batchName: b.name, classLevel: b.classLevel } : undefined;
+    },
+    session: async () => {
+      const v = await viewer();
+      const st = v.session;
+      return {
+        role: st?.role ?? "student",
+        kind: st?.kind ?? "demo",
+        fresh: v.fresh,
+        createdAt: st?.createdAt ?? ME.joinedAt,
+        consent: st?.consent ?? "given",
+        optionalSubjectId: st?.student?.optionalSubjectId ?? (v.student.classLevel >= 9 && v.student.group === "science" && !v.fresh ? "c910-higher-math" : undefined),
+        placement: st?.placement ? unpackPlacement(st.placement) : undefined,
+        guardianContact: st?.guardianContact,
+        referredBy: st?.referredBy,
+      };
+    },
+    me: async () => (await viewer()).student,
+    guardian: async () => {
+      const v = await viewer();
+      if (!v.fresh || v.session?.role !== "guardian") return GUARDIAN;
+      const g: Guardian = { ...GUARDIAN, id: "gdn-you", name: v.session.guardianName ?? GUARDIAN.name, avatarSeed: `${v.session.guardianName ?? "guardian"}-guardian`, phone: v.session.phone ?? "", childIds: v.session.childIds ?? [], consentAt: v.session.createdAt };
+      return g;
+    },
+    children: async () => {
+      const v = await viewer();
+      if (v.session?.role === "guardian" && v.fresh) return [ME, SIBLING].filter((c) => v.session!.childIds?.includes(c.id));
+      return [ME, SIBLING];
+    },
+    devices: async () => ((await viewer()).fresh ? [] : DEVICES),
   },
   org: {
-    org: () => resolve(ORG),
-    teachers: () => resolve(TEACHERS),
-    batches: () => resolve(BATCHES),
-    batch: async (id) => batchById.get(id),
-    assignments: async (batchId) => (batchId ? ASSIGNMENTS.filter((a) => a.batchId === batchId) : ASSIGNMENTS),
-    papers: () => resolve(PAPERS),
-    paper: async (id) => paperById.get(id),
-    invoices: () => resolve(SEAT_INVOICES),
+    org: async () => {
+      const o = (await viewer()).session?.org;
+      if (!o) return ORG;
+      const fresh: Institution = { ...ORG, id: o.id, name: o.name, kind: o.kind, area: o.area, district: o.districtId, verified: o.verification === "verified", seats: 0, activeStudents: 0, customDomain: undefined, brandColor: ORG.brandColor };
+      return fresh;
+    },
+    teachers: async () => {
+      const v = await viewer();
+      const o = v.session?.org;
+      if (!o) return TEACHERS;
+      const owner: Teacher = { ...TEACHERS[0], id: "t-you", name: o.ownerName, avatarSeed: `${o.ownerName}-teacher`, phone: v.session?.phone ?? "", role: "owner", subjects: [], batchIds: [], lastActive: new Date().toISOString() };
+      return [owner];
+    },
+    batches: async () => {
+      const o = (await viewer()).session?.org;
+      return o ? (o.batches ?? []).map(batchFromSession) : BATCHES;
+    },
+    batch: async (id) => {
+      const o = (await viewer()).session?.org;
+      const b = o ? o.batches?.find((x) => x.id === id) : undefined;
+      return o ? (b ? batchFromSession(b) : undefined) : batchById.get(id);
+    },
+    assignments: async (batchId) => ((await viewer()).session?.org ? [] : batchId ? ASSIGNMENTS.filter((a) => a.batchId === batchId) : ASSIGNMENTS),
+    papers: async () => ((await viewer()).session?.org ? [] : PAPERS),
+    paper: async (id) => ((await viewer()).session?.org ? undefined : paperById.get(id)),
+    invoices: async () => ((await viewer()).session?.org ? [] : SEAT_INVOICES),
+    students: async () => ((await viewer()).session?.org ? [] : ORG_STUDENTS),
   },
   studio: {
     staff: () => resolve(STAFF),

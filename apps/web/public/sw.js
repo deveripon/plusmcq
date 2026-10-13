@@ -60,6 +60,50 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/*
+ * OFF-03: a downloaded chapter caches its practice page and every script and style that page
+ * needs, so the set opens with no connection. Replies with the bytes saved.
+ */
+self.addEventListener("message", (event) => {
+  const msg = event.data || {};
+  const reply = (data) => event.ports && event.ports[0] && event.ports[0].postMessage(data);
+  if (msg.type === "cache-pages") {
+    event.waitUntil(
+      (async () => {
+        const pages = await caches.open(PAGES);
+        const statics = await caches.open(STATIC);
+        let bytes = 0;
+        for (const url of msg.urls || []) {
+          try {
+            const res = await fetch(url, { credentials: "include" });
+            if (!res.ok) continue;
+            const html = await res.clone().text();
+            bytes += html.length;
+            await pages.put(url, res);
+            const assets = [...new Set(html.match(/\/_next\/static\/[^"'\\)\s]+/g) || [])];
+            for (const a of assets) {
+              if (await statics.match(a)) continue;
+              const r = await fetch(a).catch(() => null);
+              if (r && r.ok) {
+                bytes += Number(r.headers.get("content-length") || 0);
+                await statics.put(a, r);
+              }
+            }
+          } catch (e) {
+            /* one page failed; the rest still save */
+          }
+        }
+        reply({ ok: true, bytes });
+      })(),
+    );
+  }
+  if (msg.type === "drop-pages") {
+    event.waitUntil(
+      caches.open(PAGES).then((c) => Promise.all((msg.urls || []).map((u) => c.delete(u)))).then(() => reply({ ok: true })),
+    );
+  }
+});
+
 /* Web push for reminders and live exams (NTF-04). */
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : { title: "PLUS-MCQ", body: "" };

@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "sonner";
+import { useLiveChapters } from "./use-live-chapters";
 import { CloudDownload, CircleCheck } from "lucide-react";
 import type { Chapter } from "@plusmcq/contracts";
 import type { ChapterProgress } from "@/services";
@@ -13,14 +13,16 @@ import { useAccount } from "@/stores/account-store";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { learnCopy } from "./copy";
+import { useOfflineToggle } from "./use-offline-toggle";
 
 /** Chapters of a subject with mastery and offline download (SYL-02, OFF-03). */
-export function ChapterList({ subjectSlug, chapters, progress }: { subjectSlug: string; chapters: Chapter[]; progress: ChapterProgress[] }) {
+export function ChapterList({ subjectSlug, chapters, progress: server }: { subjectSlug: string; chapters: Chapter[]; progress: ChapterProgress[] }) {
+  const progress = useLiveChapters(chapters[0]?.subjectId ?? "", server);
   const c = useCopy(learnCopy);
   const bi = useBi();
   const { fmt, locale } = usePrefs();
   const downloads = useAccount((s) => s.downloads);
-  const toggle = useAccount((s) => s.toggleDownload);
+  const toggle = useOfflineToggle();
   const byId = new Map(progress.map((p) => [p.chapterId, p]));
   return (
     <ol className="overflow-hidden rounded-2xl bg-card ring-1 ring-border [&>li+li]:border-t">
@@ -50,9 +52,8 @@ export function ChapterList({ subjectSlug, chapters, progress }: { subjectSlug: 
             <button
               type="button"
               onClick={() => {
-                toggle(ch.id);
                 haptic("tap");
-                toast(saved ? c.downloadRemoved : c.downloadDone);
+                void toggle(ch.id);
               }}
               className={cn("mr-2 grid size-10 shrink-0 place-items-center rounded-xl hover:bg-muted", saved ? "text-primary" : "text-muted-foreground/70")}
               aria-label={saved ? c.downloaded : c.download}

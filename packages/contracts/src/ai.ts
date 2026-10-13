@@ -12,6 +12,12 @@ export interface TutorMessage {
   /** Arithmetic checked by code before showing (TUT-06). */
   checked?: { expression: string; result: string }[];
   refused?: boolean;
+  /** Nothing in our checked material matched, so the tutor said so instead of guessing (TUT-04). */
+  unsure?: boolean;
+  /** Sent to staff review: a refusal or a student who seemed upset (TUT-05). */
+  flagged?: boolean;
+  /** The student has tried twice in Socratic mode; the full solution may be offered (TUT-02). */
+  offerSolution?: boolean;
 }
 
 export interface TutorThread {

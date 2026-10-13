@@ -21,5 +21,11 @@ export const archiveCopy = defineCopy({
   schoolsSub: { bn: "দেশের নামকরা স্কুলের নির্বাচনী পরীক্ষার MCQ, আমাদের শিক্ষকদের যাচাই করা", en: "Test-exam MCQs from well-known schools, checked by our teachers" },
   questions: { bn: "{n}টি প্রশ্ন", en: "{n} questions" },
   start: { bn: "শুরু", en: "Start" },
+  notYet: { bn: "বোর্ড পরীক্ষা শুরু হয় নবম শ্রেণি থেকে", en: "Board exams start from class 9" },
+  notYetBody: { bn: "তোমার জন্য আছে বৃত্তি ও স্কুল পরীক্ষার মডেল টেস্ট।", en: "For you there are scholarship and school-exam model tests." },
+  modelTests: { bn: "মডেল টেস্ট দেখো", en: "See model tests" },
+  noRepeat: { bn: "এই বিষয়ের বোর্ড প্রশ্নে এখনো ট্যাগ দেওয়া চলছে। শিগগিরই এখানে দেখা যাবে কোন টপিক বারবার আসে।", en: "Board questions for this subject are still being tagged. Soon this shows which topics keep coming back." },
+  hscNote: { bn: "এইচএসসি বোর্ডের প্রশ্ন যোগ হচ্ছে; এই পেপারগুলো বোর্ডের ধাঁচে সাজানো।", en: "HSC board questions are being added; these papers follow the board pattern." },
+  practiseThis: { bn: "এই বোর্ড ও বছরের প্রশ্নে অনুশীলন", en: "Practise this board and year" },
   credit: { bn: "স্কুলের লোগো উইকিপিডিয়া থেকে, শুধু পরিচয়ের জন্য", en: "School crests from Wikipedia, for identification only" },
 });

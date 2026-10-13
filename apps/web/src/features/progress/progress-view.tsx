@@ -1,5 +1,6 @@
 "use client";
 
+import { useWeakHref } from "@/features/today/use-weak-href";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Send } from "lucide-react";
@@ -20,6 +21,8 @@ import { chapterById } from "@/data/syllabus";
 import { questionCopy } from "@/features/question/copy";
 import { progressCopy } from "./copy";
 import { BarList, Heatmap, HourHistogram } from "./charts";
+import { useLiveProgress } from "./use-live-progress";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export interface ProgressData {
   subjects: Subject[];
@@ -34,7 +37,9 @@ export interface ProgressData {
 }
 
 /** ANL-01…06 on one screen. */
-export function ProgressView({ data }: { data: ProgressData }) {
+export function ProgressView({ data: server, fresh = false }: { data: ProgressData; fresh?: boolean }) {
+  const weakHref = useWeakHref();
+  const { data, report } = useLiveProgress(server, fresh);
   const c = useCopy(progressCopy);
   const qc = useCopy(questionCopy);
   const bi = useBi();
@@ -43,7 +48,25 @@ export function ProgressView({ data }: { data: ProgressData }) {
   const [subject, setSubject] = useState(withData[0]?.id ?? "");
   const stat = (id: string) => data.subjectStats.find((x) => x.subjectId === id)!;
   const week = data.activity.slice(-7);
-  const r = MONTHLY_REPORT;
+  const r = report
+    ? { ...MONTHLY_REPORT, questions: report.questions, accuracy: report.accuracy, accuracyChange: 0, minutes: report.minutes, activeDays: report.activeDays, liveExams: report.liveExams, nationalRankChange: 0, bestChapter: report.bestChapter ?? "", weakestChapter: report.weakestChapter ?? "" }
+    : MONTHLY_REPORT;
+  const hourly = report ? report.hours : HOURLY;
+
+  if (fresh && withData.length === 0) {
+    return (
+      <EmptyState
+        art="bar-chart"
+        title={c.emptyTitle}
+        body={c.emptyBody}
+        action={
+          <Button asChild size="xl">
+            <ForwardLink href="/practice/daily">{c.emptyCta}</ForwardLink>
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
@@ -96,7 +119,7 @@ export function ProgressView({ data }: { data: ProgressData }) {
           })}
         </ul>
         <Button asChild size="xl" className="mt-3 w-full">
-          <ForwardLink href="/practice/weak">{c.practiseWeak}</ForwardLink>
+          <ForwardLink href={weakHref}>{c.practiseWeak}</ForwardLink>
         </Button>
       </Section>
 
@@ -128,7 +151,7 @@ export function ProgressView({ data }: { data: ProgressData }) {
             </div>
             <div>
               <p className="mb-2 text-[13px] font-medium text-muted-foreground">{c.whenYouStudy}</p>
-              <HourHistogram hours={HOURLY} />
+              <HourHistogram hours={hourly} />
             </div>
           </div>
         </div>
@@ -146,11 +169,11 @@ export function ProgressView({ data }: { data: ProgressData }) {
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
             {[
               [c.reportQuestions, fmt.num(r.questions), null],
-              [c.reportAccuracy, fmt.pct(r.accuracy), fill(c.upBy, { n: fmt.pct(r.accuracyChange) })],
+              [c.reportAccuracy, fmt.pct(r.accuracy), report ? null : fill(c.upBy, { n: fmt.pct(r.accuracyChange) })],
               [c.reportTime, fmt.duration(r.minutes * 60), null],
               [c.reportDays, fmt.num(r.activeDays), null],
               [c.reportLive, fmt.num(r.liveExams), null],
-              [c.reportRank, "", fill(c.places, { n: fmt.num(r.nationalRankChange) })],
+              ...(report ? [] : [[c.reportRank, "", fill(c.places, { n: fmt.num(r.nationalRankChange) })]]),
             ].map(([k, v, sub]) => (
               <div key={k as string}>
                 <dt className="text-[12.5px] text-muted-foreground">{k}</dt>

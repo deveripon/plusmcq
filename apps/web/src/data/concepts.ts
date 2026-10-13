@@ -1,4 +1,6 @@
 import type { Bilingual, ConceptCard } from "@plusmcq/contracts";
+import { QUESTIONS } from "./questions";
+import { TOPICS } from "./syllabus";
 
 /** One concept card per topic, opened when a student answers wrong (WRL-01). */
 type Seed = [topicId: string, title: Bilingual, body: Bilingual, formula?: string, videoMinutes?: number];
@@ -81,6 +83,24 @@ export const CONCEPTS: ConceptCard[] = SEEDS.map(([topicId, title, body, formula
   formula,
   videoMinutes,
 }));
+
+/**
+ * Topics without a hand-written card get one built from the bank: the explanations of the
+ * topic's first verified questions, in each version, under the topic's name.
+ */
+const written = new Set(CONCEPTS.map((c) => c.topicId));
+for (const topic of TOPICS) {
+  if (written.has(topic.id)) continue;
+  const bn = QUESTIONS.filter((q) => q.topicId === topic.id && q.verified && q.version === "bn").slice(0, 2);
+  if (!bn.length) continue;
+  const en = QUESTIONS.filter((q) => q.topicId === topic.id && q.verified && q.version === "en").slice(0, 2);
+  CONCEPTS.push({
+    id: `cc-${topic.id}`,
+    topicId: topic.id,
+    title: topic.name,
+    body: { bn: bn.map((q) => q.explanation).join(" "), en: (en.length ? en : bn).map((q) => q.explanation).join(" ") },
+  });
+}
 
 export const conceptById = new Map(CONCEPTS.map((c) => [c.id, c]));
 

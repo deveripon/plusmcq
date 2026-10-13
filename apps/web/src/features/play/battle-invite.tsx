@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import { Copy, MessageCircle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +24,8 @@ export function BattleInvite() {
   const code = "PHY-4K7Q";
   const link = `${origin}/battle/match?code=${code}`;
   const friends = PEERS.filter((p) => FRIENDS.includes(p.name));
+  const router = useRouter();
+  const [entered, setEntered] = useState("");
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
@@ -51,6 +56,23 @@ export function BattleInvite() {
           </Button>
         </div>
       </section>
+      {/* BTL-03: join a friend's room with their code. */}
+      <Section title={c.haveCode}>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = entered.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+            if (/^[A-Z]{3}-[A-Z0-9]{4}$/.test(v)) router.push(`/battle/match?code=${v}`);
+            else toast.error(c.badCode);
+          }}
+        >
+          <Input value={entered} onChange={(e) => setEntered(e.target.value.toUpperCase().slice(0, 8))} placeholder="PHY-4K7Q" aria-label={c.enterCode} className="num h-12 flex-1 text-lg tracking-wider uppercase" />
+          <Button type="submit" size="xl" disabled={entered.length < 8}>
+            {c.join}
+          </Button>
+        </form>
+      </Section>
       <Section title={c.friends}>
         <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border [&>li+li]:border-t">
           {friends.map((f, i) => (

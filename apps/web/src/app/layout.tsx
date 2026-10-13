@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { getPrefs } from "@/i18n/prefs";
 import { AppProviders } from "@/components/providers/app-providers";
+import "@/services/session.server";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 

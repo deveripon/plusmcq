@@ -2,6 +2,8 @@
 
 import { AnimatePresence, motion, useMotionValue, useTransform, type PanInfo } from "motion/react";
 import { useState } from "react";
+import { useProgress } from "@/stores/progress-store";
+import { isDue } from "@/lib/fsrs";
 import { RotateCcw } from "lucide-react";
 import type { ConceptCard } from "@plusmcq/contracts";
 import { Button } from "@/components/ui/button";
@@ -15,10 +17,19 @@ import { topicById } from "@/data/syllabus";
 import { reviewCopy } from "./copy";
 
 /** REV-05: concept cards as a flip-and-swipe deck. Right means "knew it", left means "again". */
-export function Flashcards({ cards }: { cards: ConceptCard[] }) {
+export function Flashcards({ cards: all }: { cards: ConceptCard[] }) {
   const c = useCopy(reviewCopy);
   const bi = useBi();
   const { fmt } = usePrefs();
+  const reviewConcept = useProgress((s) => s.reviewConcept);
+  // Due cards first, then ones never seen; cards scheduled for later wait their turn (REV-05).
+  const [cards] = useState(() => {
+    const seen = useProgress.getState().conceptCards;
+    const now = Date.now();
+    const due = all.filter((x) => seen[x.id] && isDue(seen[x.id], now));
+    const fresh = all.filter((x) => !seen[x.id]);
+    return [...due, ...fresh].slice(0, 20);
+  });
   const [deck, setDeck] = useState(cards);
   const [flipped, setFlipped] = useState(false);
   const [knew, setKnew] = useState(0);
@@ -30,6 +41,7 @@ export function Flashcards({ cards }: { cards: ConceptCard[] }) {
 
   function decide(known: boolean) {
     haptic(known ? "success" : "tap");
+    if (card) reviewConcept(card.id, known);
     if (known) setKnew((k) => k + 1);
     else setAgain((a) => a + 1);
     setFlipped(false);

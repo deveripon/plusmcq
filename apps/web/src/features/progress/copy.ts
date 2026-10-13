@@ -1,6 +1,9 @@
 import { defineCopy } from "@/i18n/copy";
 
 export const progressCopy = defineCopy({
+  emptyTitle: { bn: "এখনো কোনো হিসাব নেই", en: "Nothing to show yet" },
+  emptyBody: { bn: "কয়েকটি প্রশ্নের উত্তর দিলেই এখানে বিষয়, অধ্যায় আর দুর্বল টপিকের হিসাব দেখা যাবে।", en: "Answer a few questions and your subjects, chapters and weak topics show here." },
+  emptyCta: { bn: "আজকের চ্যালেঞ্জ দাও", en: "Take today's challenge" },
   title: { bn: "অগ্রগতি", en: "Progress" },
   subtitle: { bn: "কোথায় ভালো করছ, কোথায় আরেকটু সময় দরকার", en: "Where you're strong and where to spend more time" },
   bySubject: { bn: "বিষয় অনুযায়ী নির্ভুলতা", en: "Accuracy by subject" },

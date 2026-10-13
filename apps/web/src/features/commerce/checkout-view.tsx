@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Loader2, LockKeyhole } from "lucide-react";
@@ -20,6 +20,10 @@ import { PAYMENT_METHODS } from "@/data/billing";
 import { cn } from "@/lib/utils";
 import { commerceCopy } from "./copy";
 import { useNow } from "@/hooks/use-clock";
+import { inPlayApp } from "@/lib/play-billing";
+import { ForwardLink } from "@/components/shared/nav-link";
+
+const noop = () => () => {};
 
 type Stage = "form" | "redirect" | "status";
 
@@ -35,6 +39,7 @@ export function CheckoutView({ price, plan }: { price: PlanPrice; plan: PlanId }
   const router = useRouter();
   const expires = useAccount((s) => s.planExpiresAt);
   const activate = useAccount((s) => s.activatePlan);
+  const recordPayment = useAccount((s) => s.recordPayment);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [couponError, setCouponError] = useState(false);
@@ -60,11 +65,30 @@ export function CheckoutView({ price, plan }: { price: PlanPrice; plan: PlanId }
     if (stage === "status" && step < 3) {
       const id = setTimeout(() => {
         setStep((s) => s + 1);
-        if (step === 2) activate(plan, price.months);
+        if (step === 2) {
+          activate(plan, price.months);
+          // The receipt shows in Billing, where the 7-day refund rule reads it (REN-02, REN-03).
+          recordPayment({ id: `pay-${trx.slice(2, 8).toLowerCase()}`, trxId: trx, method, plan, months: price.months, amount: total, vat: Math.round((total * 15) / 115), status: "paid", paidAt: new Date().toISOString(), paidBy: who === "me" ? "student" : "guardian", coupon: coupon?.code });
+        }
       }, step === 0 ? 900 : 1400);
       return () => clearTimeout(id);
     }
-  }, [stage, step, activate, plan, price.months]);
+  }, [stage, step, activate, recordPayment, plan, price.months, trx, method, total, who, coupon]);
+
+  // APB-02: the Android app never opens web checkout; plans there are bought with Google Play.
+  const playApp = useSyncExternalStore(noop, inPlayApp, () => false);
+  if (playApp && stage === "form") {
+    return (
+      <div className="mx-auto max-w-sm py-12 text-center">
+        <BrandLogo src="/brands/google-play.webp" name="Google Play" className="mx-auto h-14 w-24" />
+        <p className="mt-4 text-lg font-semibold">{c.playInApp}</p>
+        <p className="mt-1 text-[14px] text-muted-foreground">{c.playNote}</p>
+        <Button asChild size="xl" className="mt-6 w-full">
+          <ForwardLink href="/plans">{c.plansTitle}</ForwardLink>
+        </Button>
+      </div>
+    );
+  }
 
   async function applyCoupon() {
     const found = await api.commerce.validateCoupon(code);

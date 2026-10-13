@@ -16,14 +16,14 @@ export const TRIAL_DAYS = 7;
 
 /** One table of limits. The API enforces it; the app only reads it to explain what's locked (PLA-06). */
 export const ENTITLEMENTS: Record<PlanId, Entitlements> = {
-  free: { plan: "free", dailyPracticeLimit: 40, tutorMessagesPerDay: 3, customSets: false, spacedReview: false, fullAnalytics: false, offlineChapters: 1 },
+  free: { plan: "free", dailyPracticeLimit: 30, tutorMessagesPerDay: 3, customSets: false, spacedReview: false, fullAnalytics: false, offlineChapters: 1 },
   plus: { plan: "plus", dailyPracticeLimit: null, tutorMessagesPerDay: 40, customSets: true, spacedReview: true, fullAnalytics: true, offlineChapters: 20 },
   family: { plan: "family", dailyPracticeLimit: null, tutorMessagesPerDay: 40, customSets: true, spacedReview: true, fullAnalytics: true, offlineChapters: 20 },
   institution: { plan: "institution", dailyPracticeLimit: null, tutorMessagesPerDay: 30, customSets: true, spacedReview: true, fullAnalytics: true, offlineChapters: 20 },
 };
 
 export const PLAN_COMPARISON: { label: Bilingual; free: Bilingual | boolean; plus: Bilingual | boolean }[] = [
-  { label: { bn: "প্রতিদিন অনুশীলন", en: "Daily practice" }, free: { bn: "৪০টি প্রশ্ন", en: "40 questions" }, plus: { bn: "সীমাহীন", en: "Unlimited" } },
+  { label: { bn: "প্রতিদিন অনুশীলন", en: "Daily practice" }, free: { bn: "৩০টি প্রশ্ন", en: "30 questions" }, plus: { bn: "সীমাহীন", en: "Unlimited" } },
   { label: { bn: "সাপ্তাহিক জাতীয় লাইভ টেস্ট", en: "Weekly national live test" }, free: true, plus: true },
   { label: { bn: "প্রতিটি প্রশ্নের ব্যাখ্যা", en: "Explanation for every question" }, free: true, plus: true },
   { label: { bn: "ভুলের খাতা", en: "Mistake book" }, free: true, plus: true },
@@ -41,6 +41,9 @@ export const PAYMENT_METHODS: { id: PaymentMethod; name: Bilingual; logo: string
   { id: "rocket", name: { bn: "রকেট", en: "Rocket" }, logo: "/brands/rocket.webp", hint: { bn: "ডাচ্-বাংলা ব্যাংক মোবাইল ব্যাংকিং", en: "Dutch-Bangla Bank mobile banking" } },
   { id: "card", name: { bn: "কার্ড", en: "Card" }, logo: "/brands/visa.webp", hint: { bn: "ভিসা, মাস্টারকার্ড", en: "Visa, Mastercard" } },
 ];
+
+/** Purchases made inside the Android app go through Google Play Billing (APB-01); not offered on the web. */
+export const PLAY_METHOD = { id: "play" as PaymentMethod, name: { bn: "গুগল প্লে", en: "Google Play" }, logo: "/brands/google-play.webp", hint: { bn: "অ্যান্ড্রয়েড অ্যাপে", en: "In the Android app" } };
 
 /** Nusrat is on Plus, paid by her mother through a pay link (PAY-04). */
 export const SUBSCRIPTION = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, Hourglass } from "lucide-react";
 import type { Assignment, Batch, Institution, SeatInvoice } from "@plusmcq/contracts";
 import { Kpi } from "@/components/data/kpi";
 import { Emoji3D } from "@/components/media/emoji-3d";
@@ -8,6 +8,8 @@ import { Meter } from "@/components/shared/progress-ring";
 import { Section } from "@/components/shared/section";
 import { ForwardLink } from "@/components/shared/nav-link";
 import { Pill } from "@/components/shared/pill";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
 import { usePrefs } from "@/components/providers/prefs-provider";
 import { useBi, useCopy } from "@/i18n/use-copy";
 import { fill } from "@/i18n/copy";
@@ -18,7 +20,7 @@ import { orgCopy } from "./copy";
 import { useNow } from "@/hooks/use-clock";
 
 /** INS-01, INS-05: the coaching centre at a glance. */
-export function OrgOverview({ org, batches, students, assignments, invoice }: { org: Institution; batches: Batch[]; students: OrgStudent[]; assignments: Assignment[]; invoice: SeatInvoice }) {
+export function OrgOverview({ org, batches, students, assignments, invoice, teachers, createdAt }: { org: Institution; batches: Batch[]; students: OrgStudent[]; assignments: Assignment[]; invoice?: SeatInvoice; teachers: number; createdAt?: string }) {
   const now = useNow();
   const c = useCopy(orgCopy);
   const bi = useBi();
@@ -27,24 +29,35 @@ export function OrgOverview({ org, batches, students, assignments, invoice }: { 
   const acc = active.reduce((s, x) => s + x.accuracy, 0) / Math.max(1, active.length);
   const hw = students.reduce((s, x) => s + x.homeworkDone, 0) / Math.max(1, students.reduce((s, x) => s + x.homeworkTotal, 0));
   const steps = [
-    { label: c.stepProfile, done: true, href: "/org/brand" },
-    { label: c.stepTeachers, done: true, href: "/org/people" },
-    { label: c.stepBatch, done: true, href: "/org/batches" },
-    { label: c.stepStudents, done: true, href: "/org/students" },
-    { label: c.stepBrand, done: false, href: "/org/brand" },
+    { label: c.stepProfile, done: org.verified, href: "/org/brand" },
+    { label: c.stepTeachers, done: teachers > 1, href: "/org/people" },
+    { label: c.stepBatch, done: batches.length > 0, href: "/org/batches" },
+    { label: c.stepStudents, done: students.length > 0, href: "/org/students" },
+    { label: c.stepBrand, done: Boolean(org.customDomain), href: "/org/brand" },
   ];
+  const activity = createdAt ? [{ who: org.name, what: { bn: c.createdWorkspace, en: c.createdWorkspace }, at: createdAt }] : ORG_ACTIVITY;
   const upcoming = assignments.filter((a) => Date.parse(a.dueAt) > now).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
 
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label={c.activeStudents} value={fmt.num(org.activeStudents)} sub={fill(c.ofSeats, { n: fmt.num(org.seats) })}>
-          <Meter value={org.activeStudents / org.seats} className="mt-3" />
+          <Meter value={org.seats ? org.activeStudents / org.seats : 0} className="mt-3" />
         </Kpi>
-        <Kpi label={c.homework} value={fmt.pct(hw)} tone="good" />
-        <Kpi label={c.avgAccuracy} value={fmt.pct(acc)} />
-        <Kpi label={c.thisMonth} value={fmt.taka(invoice.amount)} sub={`${fmt.num(invoice.activeStudents)} × ${fmt.taka(org.pricePerStudent)}`} />
+        <Kpi label={c.homework} value={students.length ? fmt.pct(hw) : "—"} tone={students.length ? "good" : undefined} />
+        <Kpi label={c.avgAccuracy} value={active.length ? fmt.pct(acc) : "—"} />
+        <Kpi label={c.thisMonth} value={fmt.taka(invoice?.amount ?? 0)} sub={`${fmt.num(invoice?.activeStudents ?? 0)} × ${fmt.taka(org.pricePerStudent)}`} />
       </div>
+
+      {!org.verified && (
+        <div className="mt-3 flex gap-3 rounded-2xl bg-marigold-soft p-4 text-marigold-ink">
+          <Hourglass className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-semibold">{c.pendingTitle}</p>
+            <p className="mt-0.5 text-[14px]">{c.pendingBody}</p>
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 flex items-center gap-3 rounded-2xl bg-brand-soft p-4 text-brand-ink">
         <Emoji3D name="gem-stone" size={36} />
@@ -54,6 +67,19 @@ export function OrgOverview({ org, batches, students, assignments, invoice }: { 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0">
           <Section title={c.upcoming}>
+            {upcoming.length === 0 ? (
+              <EmptyState
+                art="memo"
+                title={c.noUpcoming}
+                body={c.noUpcomingBody}
+                className="rounded-2xl bg-card py-8 ring-1 ring-border"
+                action={
+                  <Button asChild size="lg" className="rounded-xl">
+                    <ForwardLink href="/org/batches">{c.createBatch}</ForwardLink>
+                  </Button>
+                }
+              />
+            ) : (
             <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
               {upcoming.map((a) => {
                 const b = batches.find((x) => x.id === a.batchId)!;
@@ -73,6 +99,7 @@ export function OrgOverview({ org, batches, students, assignments, invoice }: { 
                 );
               })}
             </ul>
+            )}
           </Section>
           <Section title={c.batches} href="/org/batches" linkLabel={fmt.num(batches.length)}>
             <ul className="grid gap-3 sm:grid-cols-2">
@@ -103,7 +130,7 @@ export function OrgOverview({ org, batches, students, assignments, invoice }: { 
           </Section>
           <Section title={c.activity}>
             <ul className="space-y-3">
-              {ORG_ACTIVITY.map((a) => (
+              {activity.map((a) => (
                 <li key={a.at} className="flex gap-3 text-[14px]">
                   <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />
                   <span>

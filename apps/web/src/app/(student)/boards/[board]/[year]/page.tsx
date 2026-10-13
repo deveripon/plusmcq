@@ -40,7 +40,7 @@ export default async function BoardPaperPage(props: Props) {
       <PageHeader title={fill(c.paperTitle, { board: bi(b.name), year: fmt.num(Number(year), { useGrouping: false }) })} subtitle={fill(c.paperSub, { subject: bi(subject.name) })} back="/boards" backLabel={c.boardsTitle} />
       <ListGroup>
         <ListRow href={`/exam/${exam.id}`} leading={<IconTile className="bg-brand-soft text-brand-ink"><Timer /></IconTile>} title={c.sitTest} subtitle={fill(c.sitTestSub, { n: fmt.num(exam.minutes) })} />
-        <ListRow href={`/practice/board/${subjectId}`} leading={<IconTile className="bg-lagoon-soft text-lagoon-ink"><BookOpenCheck /></IconTile>} title={c.practisePaper} subtitle={c.practisePaperSub} />
+        <ListRow href={`/practice/board/${subjectId}?board=${board}&year=${year}`} leading={<IconTile className="bg-lagoon-soft text-lagoon-ink"><BookOpenCheck /></IconTile>} title={c.practiseThis} subtitle={c.practisePaperSub} />
       </ListGroup>
       <Section title={c.preview} description={fill(c.questions, { n: fmt.num(questions.length) })}>
         <ol className="space-y-3 rounded-3xl bg-paper p-5 font-paper ring-1 ring-paper-line">

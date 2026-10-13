@@ -25,7 +25,10 @@ export function BattleHub({ subjects, chapters }: { subjects: Subject[]; chapter
   const bi = useBi();
   const { fmt } = usePrefs();
   const rating = useAccount((s) => s.battleRating);
+  const ratings = useAccount((s) => s.battleRatings);
+  const demo = useAccount((s) => s.kind === "demo");
   const [subject, setSubject] = useState(subjects[0]?.id ?? "");
+  const subjectName = bi(subjects.find((s) => s.id === subject)?.name);
   return (
     <>
       <section className="flex items-center gap-5 rounded-3xl bg-card p-5 ring-1 ring-border">
@@ -33,15 +36,20 @@ export function BattleHub({ subjects, chapters }: { subjects: Subject[]; chapter
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-muted-foreground">{c.rating}</p>
           <p className="num display-tight text-[2.4rem] leading-none font-semibold">{fmt.num(rating)}</p>
-          <p className="num mt-1 text-[13px] text-muted-foreground">
-            {fill(c.record, { w: fmt.num(BATTLE_STATS.wins), l: fmt.num(BATTLE_STATS.losses), d: fmt.num(BATTLE_STATS.draws) })} · {fill(c.peak, { n: fmt.num(BATTLE_STATS.peak) })}
+          {demo && (
+            <p className="num mt-1 text-[13px] text-muted-foreground">
+              {fill(c.record, { w: fmt.num(BATTLE_STATS.wins), l: fmt.num(BATTLE_STATS.losses), d: fmt.num(BATTLE_STATS.draws) })} · {fill(c.peak, { n: fmt.num(BATTLE_STATS.peak) })}
+            </p>
+          )}
+          <p className="num mt-1 text-[13px] font-medium text-primary">
+            {fill(c.subjectRating, { s: subjectName })}: {fmt.num(ratings[subject] ?? rating)}
           </p>
         </div>
       </section>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Button asChild size="xl" className="h-16 rounded-2xl text-base">
-          <ForwardLink href="/battle/match?s=c910-physics">
+          <ForwardLink href={`/battle/match?s=${subject}`}>
             <Zap />
             {c.quick}
           </ForwardLink>
@@ -70,7 +78,7 @@ export function BattleHub({ subjects, chapters }: { subjects: Subject[]; chapter
         </ul>
       </Section>
 
-      <Section title={c.recent}>
+      {demo && <Section title={c.recent}>
         <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border [&>li+li]:border-t">
           {BATTLE_STATS.history.map((b) => {
             const result = b.you > b.them ? "w" : b.you === b.them ? "d" : "l";
@@ -96,7 +104,7 @@ export function BattleHub({ subjects, chapters }: { subjects: Subject[]; chapter
             );
           })}
         </ul>
-      </Section>
+      </Section>}
 
       <ListGroup className="mt-2">
         <ListRow leading={<IconTile className="bg-brand-soft text-brand-ink"><ShieldCheck /></IconTile>} title={c.safe} subtitle={c.safeBody} className="items-start" />

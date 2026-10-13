@@ -62,7 +62,8 @@ import type {
  * Pages depend only on these interfaces.
  */
 
-export type PracticeMode = "chapter" | "quick" | "tag" | "board" | "weak" | "review" | "mistakes" | "custom" | "daily" | "similar" | "topic";
+/** "set" is an explicit list of questions from the phone: saved questions, a chapter's mistakes or today's review cards. */
+export type PracticeMode = "chapter" | "quick" | "tag" | "board" | "weak" | "review" | "mistakes" | "custom" | "daily" | "similar" | "topic" | "set" | "warmup";
 
 export interface PracticeQuery {
   mode: PracticeMode;
@@ -74,6 +75,16 @@ export interface PracticeQuery {
   tags?: QuestionTag[];
   difficulty?: ("easy" | "medium" | "hard")[];
   boardsOnly?: boolean;
+  /** Board and year for board practice (PRC-05). */
+  board?: Board;
+  year?: number;
+  /** Topics for the weak set, weakest first (PRC-06). */
+  topicIds?: ID[];
+  /** Exact questions for "set", "review" and "mistakes" sets. */
+  questionIds?: ID[];
+  /** Title for a "set" (e.g. "Saved questions"). */
+  title?: Bilingual;
+  backHref?: string;
 }
 
 export interface PracticeSet {
@@ -142,6 +153,17 @@ export interface ProgressRepository {
   bookmarks(): Promise<{ question: Question; savedAt: string; note?: string }[]>;
   weakTopics(): Promise<Topic[]>;
   strongTopics(): Promise<Topic[]>;
+  /** Homework and tests from the batches the student joined (BAT-02). */
+  homework(): Promise<(Assignment & { batchName: string; orgName: string })[]>;
+}
+
+/** A batch found by its join code (INS-03). */
+export interface BatchInvite {
+  orgId: ID;
+  orgName: string;
+  batchId: ID;
+  batchName: string;
+  classLevel: ClassLevel;
 }
 
 export interface ExamRepository {
@@ -181,15 +203,51 @@ export interface CommerceRepository {
   validateCoupon(code: string): Promise<Coupon | null>;
 }
 
+export interface SessionInfo {
+  role: "student" | "guardian" | "teacher" | "staff";
+  kind: "demo" | "new";
+  /** A new account with no seeded history (screens show their empty states). */
+  fresh: boolean;
+  createdAt: string;
+  consent?: "pending" | "given" | "adult";
+  optionalSubjectId?: ID;
+  placement?: Record<ID, TopicMastery["level"]>;
+  guardianContact?: { phone: string; relation: "mother" | "father" | "other"; requestedAt: string; givenAt?: string };
+  referredBy?: string;
+}
+
 export interface AccountRepository {
+  /** Who is signed in on this phone. */
+  session(): Promise<SessionInfo>;
+  /** Looks up a batch by the join code a teacher shared. */
+  findBatch(code: string): Promise<BatchInvite | undefined>;
   me(): Promise<Student>;
   guardian(): Promise<Guardian>;
   children(): Promise<Student[]>;
   devices(): Promise<Device[]>;
 }
 
+/** A student on an institution's roster, with the numbers teachers watch. */
+export interface OrgStudent {
+  id: ID;
+  name: string;
+  seed: string;
+  batchId: ID;
+  phone: string;
+  guardianPhone: string;
+  accuracy: number;
+  answered: number;
+  streak: number;
+  lastActive: string;
+  homeworkDone: number;
+  homeworkTotal: number;
+  weakChapterId: ID;
+  status: "active" | "invited" | "inactive";
+}
+
 export interface OrgRepository {
   org(): Promise<Institution>;
+  students(): Promise<OrgStudent[]>;
   teachers(): Promise<Teacher[]>;
   batches(): Promise<Batch[]>;
   batch(id: ID): Promise<Batch | undefined>;

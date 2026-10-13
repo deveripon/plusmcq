@@ -9,6 +9,10 @@ import { PrefsProvider } from "./prefs-provider";
 import { ServiceWorker } from "./service-worker";
 import { NetworkBanner } from "./network-banner";
 import { StoreHydrator } from "@/stores/hydrate";
+import { BadgeWatcher } from "@/features/me/badge-progress";
+import { ReminderCenter } from "@/features/shell/reminder-center";
+import { BreakNudge } from "@/features/shell/break-nudge";
+import { ConnectionWatcher } from "@/features/shell/connection-watcher";
 import { DocumentPrefs } from "./document-prefs";
 import { WebVitals } from "./web-vitals";
 
@@ -24,6 +28,10 @@ export function AppProviders({ prefs, children }: { prefs: UiPrefs; children: Re
           <Toaster position="top-center" offset={16} mobileOffset={{ top: "calc(var(--safe-top) + 12px)" }} />
           <ServiceWorker />
           <StoreHydrator />
+          <BadgeWatcher />
+          <ReminderCenter />
+          <BreakNudge />
+          <ConnectionWatcher />
           <DocumentPrefs />
           <WebVitals />
         </TooltipProvider>

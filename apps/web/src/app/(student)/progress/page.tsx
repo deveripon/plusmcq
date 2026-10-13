@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProgressPage() {
-  const [c, me, mastery, weak, strong, activity] = await Promise.all([getCopy(progressCopy), api.account.me(), api.progress.mastery(), api.progress.weakTopics(), api.progress.strongTopics(), api.progress.activity()]);
+  const [c, me, mastery, weak, strong, activity, session] = await Promise.all([getCopy(progressCopy), api.account.me(), api.progress.mastery(), api.progress.weakTopics(), api.progress.strongTopics(), api.progress.activity(), api.account.session()]);
   const subjects = await api.catalog.subjectsFor(me.classLevel, me.group);
   const [subjectStats, chapterLists, chapters] = await Promise.all([
     api.progress.subjectProgress(subjects.map((s) => s.id)),
@@ -23,6 +23,7 @@ export default async function ProgressPage() {
     <Screen width="wide">
       <PageHeader title={c.title} subtitle={c.subtitle} />
       <ProgressView
+        fresh={session.fresh}
         data={{
           subjects,
           subjectStats,

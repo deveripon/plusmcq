@@ -1,8 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
-import { AlertTriangle, BookOpenText, MessagesSquare, Repeat2, ThumbsDown, ThumbsUp, Wand2, HelpCircle } from "lucide-react";
+import { useState, useTransition } from "react";
+import { AlertTriangle, BookOpenText, Loader2, MessagesSquare, Repeat2, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
+import { Formula } from "@/components/shared/math-text";
+import { useBi } from "@/i18n/use-copy";
+import { simplerExplanation } from "./actions";
 import type { Question } from "@plusmcq/contracts";
 import { MathText } from "@/components/shared/math-text";
 import { useCopy } from "@/i18n/use-copy";
@@ -16,37 +19,49 @@ import { ConceptSheet } from "./concept-sheet";
 import { ResponsiveSheet } from "@/components/shared/responsive-sheet";
 import { TutorChat } from "@/features/tutor/tutor-chat";
 import { tutorCopy } from "@/features/tutor/copy";
+import { useMyControls } from "@/stores/parent-controls";
+import { wrongNoteFor } from "@/lib/wrong-note";
 
 /**
  * What a student sees after answering: the written explanation (WRL-02), the trap (WRL-03),
  * why their option was wrong (AIX-03), a simpler version (AIX-02), the concept card (WRL-01),
  * a similar question (WRL-04), Ask AI (TUT-01) and a helpful vote (WRL-06).
  */
-export function ExplanationPanel({ question, choice, onSimilar, className }: { question: Question; choice: number | null; onSimilar?: () => void; className?: string }) {
+export function ExplanationPanel({ question, choice, onSimilar, className, optionOrder }: { question: Question; choice: number | null; onSimilar?: () => void; className?: string; optionOrder?: number[] }) {
   const c = useCopy(questionCopy);
   const tc = useCopy(tutorCopy);
   const vote = useProgress((s) => s.vote);
   const voted = useProgress((s) => s.helpful[question.id]);
+  const bi = useBi();
   const [simple, setSimple] = useState(false);
-  const [whyOpen, setWhyOpen] = useState(false);
+  const [making, startMaking] = useTransition();
+  const cached = useProgress((s) => s.simpler[question.id]);
+  const cacheSimpler = useProgress((s) => s.cacheSimpler);
   const [conceptOpen, setConceptOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  // PAR-07: a parent can switch the AI tutor off.
+  const tutorAllowed = useMyControls()?.aiTutor !== false;
   const correct = choice === question.answer;
   const v = question.version;
   const concept = question.conceptCardId ? conceptById.get(question.conceptCardId) : undefined;
-  const wrongNote = choice !== null && !correct ? question.options[choice].note : undefined;
+  // Labels follow the order the student saw the options in (QST-01).
+  const label = (i: number) => optionLabel(optionOrder ? optionOrder.indexOf(i) : i, v);
+  // AIX-03: the content team's note where there is one, otherwise one worked out from the question.
+  const wrongNote = choice !== null && !correct ? (wrongNoteFor(question, choice) ?? undefined) : undefined;
+  const otherNotes = question.options.map((o, i) => ({ i, note: o.note })).filter((o) => o.note && o.i !== question.answer && o.i !== choice);
+  const simplerText = question.simpler ?? cached;
 
   return (
     <div className={cn("space-y-3", className)}>
       <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-[13px] font-semibold text-muted-foreground">{c.explanation}</p>
-          <p className="text-[13px] font-medium text-primary">{fill(c.answerIs, { label: optionLabel(question.answer, v) })}</p>
+          <p className="text-[13px] font-medium text-primary">{fill(c.answerIs, { label: label(question.answer) })}</p>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={simple ? "s" : "e"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
             {simple && <p className="mb-1 text-[12px] font-semibold text-lagoon-ink">{c.simplerTitle}</p>}
-            <MathText text={simple && question.simpler ? question.simpler : question.explanation} as="div" className="font-paper text-[1.02rem] leading-[1.8]" />
+            <MathText text={simple && simplerText ? simplerText : question.explanation} as="div" className="font-paper text-[1.02rem] leading-[1.8]" />
           </motion.div>
         </AnimatePresence>
 
@@ -60,28 +75,48 @@ export function ExplanationPanel({ question, choice, onSimilar, className }: { q
           </div>
         )}
 
-        <AnimatePresence initial={false}>
-          {whyOpen && wrongNote && choice !== null && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="mt-3 rounded-xl bg-coral-soft p-3 text-[14.5px] leading-relaxed text-coral-ink">
-                <p className="font-semibold">{fill(c.whyWrongTitle, { label: optionLabel(choice, v) })}</p>
-                <MathText text={wrongNote} />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* AIX-03: why the chosen option was wrong, straight away. */}
+        {wrongNote && choice !== null && (
+          <div className="mt-3 rounded-xl bg-coral-soft p-3 text-[14.5px] leading-relaxed text-coral-ink">
+            <p className="font-semibold">{fill(c.whyWrongTitle, { label: label(choice) })}</p>
+            <MathText text={wrongNote} />
+          </div>
+        )}
+
+        {/* WRL-02: why each other option is wrong, where the content team wrote it. */}
+        {otherNotes.length > 0 && (
+          <details className="mt-3 rounded-xl bg-surface-2 p-3 text-[14.5px] ring-1 ring-border">
+            <summary className="cursor-pointer font-semibold">{c.othersWrong}</summary>
+            <ul className="mt-2 space-y-1.5">
+              {otherNotes
+                .sort((a, b) => label(a.i).localeCompare(label(b.i)))
+                .map((o) => (
+                  <li key={o.i} className="flex gap-2">
+                    <span className="font-semibold">({label(o.i)})</span>
+                    <MathText text={o.note!} />
+                  </li>
+                ))}
+            </ul>
+          </details>
+        )}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {question.simpler && (
-            <ActionChip active={simple} onClick={() => setSimple((s) => !s)} icon={<Wand2 />}>
-              {c.simpler}
-            </ActionChip>
-          )}
-          {wrongNote && (
-            <ActionChip active={whyOpen} onClick={() => setWhyOpen((s) => !s)} icon={<HelpCircle />}>
-              {c.whyWrong}
-            </ActionChip>
-          )}
+          <ActionChip
+            active={simple}
+            onClick={() => {
+              if (simplerText) return setSimple((s) => !s);
+              startMaking(async () => {
+                const text = await simplerExplanation(question.id);
+                if (text) {
+                  cacheSimpler(question.id, text);
+                  setSimple(true);
+                }
+              });
+            }}
+            icon={making ? <Loader2 className="animate-spin" /> : <Wand2 />}
+          >
+            {making ? c.simplerMaking : c.simpler}
+          </ActionChip>
           {concept && (
             <ActionChip onClick={() => setConceptOpen(true)} icon={<BookOpenText />}>
               {c.concept}
@@ -92,11 +127,35 @@ export function ExplanationPanel({ question, choice, onSimilar, className }: { q
               {c.similar}
             </ActionChip>
           )}
-          <ActionChip onClick={() => setAiOpen(true)} icon={<MessagesSquare />}>
-            {c.askAi}
-          </ActionChip>
+          {tutorAllowed && (
+            <ActionChip onClick={() => setAiOpen(true)} icon={<MessagesSquare />}>
+              {c.askAi}
+            </ActionChip>
+          )}
         </div>
       </div>
+
+      {/* WRL-01: a wrong answer shows the concept right away. */}
+      {!correct && choice !== null && concept && (
+        <div className="rounded-2xl bg-lagoon-soft p-4 text-lagoon-ink">
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+              <BookOpenText className="size-4" aria-hidden />
+              {c.conceptNow}
+            </p>
+            <button type="button" onClick={() => setConceptOpen(true)} className="text-[13px] font-semibold underline-offset-2 hover:underline">
+              {c.conceptMore}
+            </button>
+          </div>
+          <p className="mt-1.5 font-semibold">{bi(concept.title)}</p>
+          <MathText text={bi(concept.body)} as="div" className="mt-1 line-clamp-4 font-paper text-[15px] leading-relaxed" />
+          {concept.formula && (
+            <div className="mt-2 rounded-lg bg-background/60 px-3 py-1.5">
+              <Formula tex={concept.formula} />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3 px-1 text-[13px] text-muted-foreground">
         <span>{voted ? c.thanks : c.helpful}</span>
