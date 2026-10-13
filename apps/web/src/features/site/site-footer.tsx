@@ -6,7 +6,7 @@ import { siteCopy } from "./copy";
 export async function SiteFooter() {
   const c = await getCopy(siteCopy);
   const cols = [
-    { title: c.product, links: [["/plans", c.navPlans], ["/live/results/live-38", c.navLive], ["/ssc/physics/dhaka-2024", c.boardsTitle], ["/org", c.forSchools]] },
+    { title: c.product, links: [["/#get-app", c.getApp], ["/plans", c.navPlans], ["/live/results/live-38", c.navLive], ["/ssc/physics/dhaka-2024", c.boardsTitle], ["/org", c.forSchools]] },
     { title: c.resources, links: [["/blog", c.navBlog], ["/help", c.navHelp], ["/status", c.status], ["/credits", c.credits]] },
     { title: c.company, links: [["/ambassadors", c.ambassadors], ["/partners", c.partners], ["/parent", c.navParents]] },
   ];

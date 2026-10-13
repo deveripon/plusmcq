@@ -12,6 +12,7 @@ import { TabLink, ForwardLink } from "@/components/shared/nav-link";
 import { Countdown } from "@/components/shared/countdown";
 import { siteCopy } from "@/features/site/copy";
 import { DemoQuestion } from "@/features/site/demo-question";
+import { GetAppSection, HeroInstallStrip } from "@/features/site/install-app";
 import { SUBJECTS } from "@/data/subjects";
 import { BOARDS } from "@/data/exams";
 import { PAYMENT_METHODS } from "@/data/billing";
@@ -35,8 +36,8 @@ export default async function HomePage() {
   ];
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
-        <div>
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
+        <div className="min-w-0">
           <h1 className="display-tight text-[2.5rem] leading-[1.08] font-semibold text-balance sm:text-[3.4rem]">{c.heroTitle}</h1>
           <p className="mt-5 max-w-xl text-[1.1rem] leading-relaxed text-muted-foreground">{c.heroSub}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -48,6 +49,7 @@ export default async function HomePage() {
             </Button>
           </div>
           <p className="mt-4 text-[13.5px] text-muted-foreground">{c.heroNote}</p>
+          <HeroInstallStrip className="mt-6" />
         </div>
         {demo && <DemoQuestion question={demo} />}
       </section>
@@ -80,6 +82,8 @@ export default async function HomePage() {
           ))}
         </ul>
       </section>
+
+      <GetAppSection />
 
       <section className="bg-graphite py-16 text-background">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">

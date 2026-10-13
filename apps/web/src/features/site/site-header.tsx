@@ -9,6 +9,7 @@ import { LanguageToggle } from "@/components/app/prefs-controls";
 import { useCopy } from "@/i18n/use-copy";
 import { cn } from "@/lib/utils";
 import { siteCopy } from "./copy";
+import { InstallButton } from "./install-app";
 
 export function SiteHeader() {
   const c = useCopy(siteCopy);
@@ -41,6 +42,7 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <LanguageToggle compact />
+          <InstallButton variant="ghost" size="default" label={c.getApp} className="hidden h-10 rounded-xl px-3 lg:inline-flex" />
           <Button asChild variant="ghost" className="hidden h-10 rounded-xl px-4 sm:inline-flex">
             <TabLink href="/login">{c.signIn}</TabLink>
           </Button>
@@ -59,6 +61,7 @@ export function SiteHeader() {
               {l.label}
             </TabLink>
           ))}
+          <InstallButton size="xl" className="mt-2 w-full" />
         </nav>
       )}
     </header>

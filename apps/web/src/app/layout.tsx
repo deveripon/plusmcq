@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { getPrefs } from "@/i18n/prefs";
 import { AppProviders } from "@/components/providers/app-providers";
+import { PWA_CAPTURE_SCRIPT } from "@/lib/pwa-capture";
 import "@/services/session.server";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -67,6 +68,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-reduce-motion={prefs.reduceMotion}
       data-data-saver={prefs.dataSaver}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PWA_CAPTURE_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         <NextIntlClientProvider>
           <AppProviders prefs={prefs}>{children}</AppProviders>
