@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, KeyRound, Upload } from "lucide-react";
+import { Check, Copy, KeyRound, Upload } from "lucide-react";
 import type { Institution } from "@plusmcq/contracts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,7 +70,12 @@ export function BrandView({ org }: { org: Institution }) {
               {c.verifyDns}
             </Button>
           </div>
-          {verified && <p className="mt-2 text-[13px] text-primary">✓ {c.dnsOk}</p>}
+          {verified && (
+            <p className="mt-2 flex items-center gap-1.5 text-[13px] text-primary">
+              <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden />
+              {c.dnsOk}
+            </p>
+          )}
         </Section>
       </div>
       <aside className="mt-6 lg:mt-0">

@@ -1,5 +1,7 @@
 "use client";
 
+import { saveFile } from "@/lib/save-file";
+
 /**
  * Draws a result card on a canvas (RES-05) so it can be shared to Facebook or WhatsApp
  * as an image. Uses the page's fonts; nothing leaves the phone until the student shares.
@@ -84,18 +86,17 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(line, x, y);
 }
 
-export async function shareOrDownload(blob: Blob, fileName: string, text: string) {
+export async function shareOrDownload(blob: Blob, fileName: string, text: string): Promise<"shared" | "downloaded" | "cancelled"> {
   const file = new File([blob], fileName, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], text }).catch(() => undefined);
-    return "shared";
+    try {
+      await navigator.share({ files: [file], text });
+      return "shared";
+    } catch (error) {
+      // The viewer closed the share sheet; anything else (sharing blocked) falls back to saving.
+      if ((error as DOMException)?.name === "AbortError") return "cancelled";
+    }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  return "downloaded";
+  return (await saveFile(blob, fileName)) === "saved" ? "downloaded" : "cancelled";
 }

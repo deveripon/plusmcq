@@ -19,7 +19,6 @@ export const settingsCopy = defineCopy({
   theme: { bn: "থিম", en: "Theme" },
   light: { bn: "লাইট", en: "Light" },
   dark: { bn: "ডার্ক", en: "Dark" },
-  system: { bn: "ফোনের মতো", en: "System" },
   reduceMotion: { bn: "অ্যানিমেশন কমাও", en: "Reduce motion" },
   sound: { bn: "শব্দ", en: "Sounds" },
   haptics: { bn: "কম্পন", en: "Vibration" },

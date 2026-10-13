@@ -28,8 +28,8 @@ export function Segmented<T extends string>({ options, value, onChange, classNam
               onChange(o.value);
             }}
             className={cn(
-              "relative flex-1 rounded-lg px-3 font-medium whitespace-nowrap transition-colors",
-              size === "sm" ? "h-8 text-[13px]" : "h-9 text-sm",
+              "relative min-w-0 flex-1 rounded-lg font-medium whitespace-nowrap transition-colors",
+              size === "sm" ? "h-8 px-2 text-[13px]" : "h-9 px-3 text-sm",
               active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >

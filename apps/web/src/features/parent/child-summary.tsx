@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check } from "lucide-react";
 import type { Student } from "@plusmcq/contracts";
 import { Button } from "@/components/ui/button";
 import { Emoji3D } from "@/components/media/emoji-3d";
@@ -52,7 +52,7 @@ export function ChildSummary({ child, week, detailed }: { child: Student; week: 
         <ol className="grid grid-cols-7 gap-2">
           {week.activeDays.map((on, i) => (
             <li key={i} className="flex flex-col items-center gap-1.5">
-              <span className={cn("grid size-9 place-items-center rounded-full text-[13px] font-semibold", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{on ? "✓" : "·"}</span>
+              <span className={cn("grid size-9 place-items-center rounded-full text-[13px] font-semibold", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{on ? <Check className="size-4" strokeWidth={3} /> : "·"}</span>
               <span className="text-[11px] text-muted-foreground">{wd.format(new Date(Date.UTC(2026, 0, 3 + i)))}</span>
             </li>
           ))}

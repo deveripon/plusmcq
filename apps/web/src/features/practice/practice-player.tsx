@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bookmark, BookmarkCheck, Clock3, Flag, Lightbulb, MoreHorizontal, NotebookPen, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, Clock3, Flag, Lightbulb, MoreHorizontal, NotebookPen, Volume2, VolumeX, X } from "lucide-react";
 import type { Question, StemSet } from "@plusmcq/contracts";
 import { FocusFrame, SegmentProgress } from "@/components/app/focus-frame";
 import { Button } from "@/components/ui/button";
@@ -230,8 +230,8 @@ export function PracticePlayer({ set, sessionKey, xpMultiplier = 1 }: { set: Pra
           {revealed ? (
             <motion.div key="after" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 32 }} className="flex items-center gap-3">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-lg", isCorrect ? "bg-brand-soft" : "bg-coral-soft")} aria-hidden>
-                  {isCorrect ? "✓" : "✗"}
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", isCorrect ? "bg-brand-soft text-brand-ink" : "bg-coral-soft text-coral-ink")} aria-hidden>
+                  {isCorrect ? <Check className="size-5" strokeWidth={3} /> : <X className="size-5" strokeWidth={3} />}
                 </span>
                 <div className="min-w-0">
                   <p className={cn("text-[1.05rem] leading-tight font-semibold", isCorrect ? "text-brand-ink" : "text-coral-ink")}>{isCorrect ? qc.correct : qc.wrong}</p>

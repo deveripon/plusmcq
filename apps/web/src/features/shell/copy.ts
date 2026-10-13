@@ -16,7 +16,6 @@ export const shellCopy = defineCopy({
   website: { bn: "ওয়েবসাইট", en: "Website" },
   light: { bn: "লাইট", en: "Light" },
   dark: { bn: "ডার্ক", en: "Dark" },
-  system: { bn: "ফোনের মতো", en: "System" },
   parentLabel: { bn: "অভিভাবক", en: "Parent" },
   orgLabel: { bn: "প্রতিষ্ঠান", en: "Institution" },
   studioLabel: { bn: "স্টুডিও", en: "Studio" },

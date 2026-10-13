@@ -83,7 +83,7 @@ export function SettingsView() {
       <ListGroup title={c.look}>
         <div className="space-y-3 px-4 py-3.5">
           <p className="text-[15px]">{c.theme}</p>
-          <ThemeToggle labels={{ light: c.light, dark: c.dark, system: c.system }} />
+          <ThemeToggle labels={{ light: c.light, dark: c.dark }} />
         </div>
         <ListRow title={c.reduceMotion} trailing={sw(prefs.reduceMotion, (v) => setPrefs({ reduceMotion: v }), c.reduceMotion)} />
         <ListRow title={c.sound} trailing={sw(sound, setSound, c.sound)} />

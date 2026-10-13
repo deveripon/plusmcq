@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import type { Bilingual, Question } from "@plusmcq/contracts";
 import { FocusFrame } from "@/components/app/focus-frame";
 import { Button } from "@/components/ui/button";
@@ -78,7 +78,7 @@ export function PracticeSummary({ title, results, xp, backHref, onRetryWrong, on
           return (
             <li key={r.question.id}>
               <button type="button" onClick={() => setOpen(isOpen ? null : r.question.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50" aria-expanded={isOpen}>
-                <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold", ok ? "bg-brand-soft text-brand-ink" : "bg-coral-soft text-coral-ink")}>{ok ? "✓" : "✗"}</span>
+                <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold", ok ? "bg-brand-soft text-brand-ink" : "bg-coral-soft text-coral-ink")}>{ok ? <Check className="size-3.5" strokeWidth={3} /> : <X className="size-3.5" strokeWidth={3} />}</span>
                 <MathText text={r.question.stem} className="line-clamp-1 min-w-0 flex-1 font-paper text-[15px]" />
                 <span className="num text-[13px] text-muted-foreground">{r.choice === null ? "—" : optionLabel(r.choice, r.question.version)}</span>
                 <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", isOpen && "rotate-180")} />

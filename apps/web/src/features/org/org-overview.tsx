@@ -116,7 +116,12 @@ export function OrgOverview({ org, batches, students, assignments, invoice }: { 
               ))}
             </ul>
           </Section>
-          {org.verified && <Pill tone="brand" className="mt-2">✓ {c.verified}</Pill>}
+          {org.verified && (
+            <Pill tone="brand" className="mt-2">
+              <Check aria-hidden />
+              {c.verified}
+            </Pill>
+          )}
         </aside>
       </div>
     </>

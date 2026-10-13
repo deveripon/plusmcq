@@ -9,6 +9,7 @@ import { DataTable } from "@/components/data/data-table";
 import { ChipRow } from "@/components/shared/segmented";
 import { usePrefs } from "@/components/providers/prefs-provider";
 import { useCopy } from "@/i18n/use-copy";
+import { saveFile } from "@/lib/save-file";
 import { adminCopy } from "./copy";
 
 /** ADM-05: append-only record of every sensitive staff action. */
@@ -34,10 +35,7 @@ export function AuditView({ entries }: { entries: AuditEntry[] }) {
     const head = ["at", "actor", "action", "target", "ip"];
     const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
     const csv = [head.join(","), ...shown.map((e) => head.map((k) => esc(String(e[k as keyof AuditEntry]))).join(","))].join("\n");
-    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "plusmcq-audit.csv" });
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }), "plusmcq-audit.csv");
   };
 
   return (

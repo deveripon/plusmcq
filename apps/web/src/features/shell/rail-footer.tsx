@@ -11,8 +11,8 @@ export function RailFooter({ role }: { role: DemoRole }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 px-1">
-        <LanguageToggle className="flex-[3]" />
-        <ThemeToggle compact className="flex-[2]" labels={{ light: c.light, dark: c.dark, system: c.system }} />
+        <LanguageToggle className="min-w-0 flex-1" />
+        <ThemeToggle compact className="w-[4.75rem] shrink-0" labels={{ light: c.light, dark: c.dark }} />
       </div>
       <SurfaceSwitcher current={role} />
     </div>

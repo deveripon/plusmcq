@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarOff, Snowflake } from "lucide-react";
+import { CalendarOff, Check, Snowflake } from "lucide-react";
 import { Emoji3D } from "@/components/media/emoji-3d";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { ResponsiveSheet } from "@/components/shared/responsive-sheet";
@@ -78,7 +78,7 @@ export function StreakCard({ history }: { history: StreakState["history"] }) {
                 )}
                 aria-label={d.date}
               >
-                {d.frozen ? <Snowflake className="size-4" /> : d.done && !isToday ? "✓" : isToday ? (ratio >= 1 ? "✓" : fmt.num(Number(d.date.slice(-2)))) : "·"}
+                {d.frozen ? <Snowflake className="size-4" /> : (d.done && !isToday) || (isToday && ratio >= 1) ? <Check className="size-4" strokeWidth={3} /> : isToday ? fmt.num(Number(d.date.slice(-2))) : "·"}
               </span>
             </li>
           );

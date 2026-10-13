@@ -138,7 +138,12 @@ export function CheckoutView({ price, plan }: { price: PlanPrice; plan: PlanId }
             {c.apply}
           </Button>
         </div>
-        {coupon && <p className="mt-2 text-[13px] font-medium text-primary">✓ {bi(coupon.label)}</p>}
+        {coupon && (
+          <p className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-primary">
+            <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden />
+            {bi(coupon.label)}
+          </p>
+        )}
         {couponError && <p className="mt-2 text-[13px] text-destructive">{c.couponBad}</p>}
         <dl className="num mt-4 space-y-1.5 border-t pt-3 text-[14.5px]">
           {discount > 0 && (

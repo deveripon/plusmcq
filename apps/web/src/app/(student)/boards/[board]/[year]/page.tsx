@@ -19,9 +19,9 @@ type Props = PageProps<"/boards/[board]/[year]">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { board, year } = await props.params;
-  const [c, bi] = await Promise.all([getCopy(archiveCopy), getBi()]);
+  const [c, bi, fmt] = await Promise.all([getCopy(archiveCopy), getBi(), getFormat()]);
   const b = boardById.get(board as Board);
-  return { title: b ? fill(c.paperTitle, { board: bi(b.name), year }) : undefined };
+  return { title: b ? fill(c.paperTitle, { board: bi(b.name), year: fmt.num(Number(year), { useGrouping: false }) }) : undefined };
 }
 
 /** ARC-03: a full board paper, as a timed test or as practice. */

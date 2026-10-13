@@ -6,3 +6,6 @@ out/
 !.env.example
 .DS_Store
 coverage/
+
+# Static shareable build (pnpm build:spa)
+apps/web/dist-spa/

@@ -14,6 +14,8 @@ export function AnswerBubble({ label, state, size = "md", className }: { label: 
   const reduce = useReducedMotion();
   const filled = state === "selected" || state === "correct" || state === "wrong";
   const dim = size === "sm" ? 22 : size === "lg" ? 40 : 34;
+  // Sized in pixels so the tick or cross sits exactly in the middle of the bubble.
+  const mark = Math.max(12, Math.round(dim * 0.5));
   return (
     <span
       className={cn(
@@ -62,9 +64,13 @@ export function AnswerBubble({ label, state, size = "md", className }: { label: 
           </g>
         </svg>
       )}
-      <span className="relative">
-        {state === "correct" ? <Check className="size-[55%] min-w-3.5 stroke-[3]" /> : state === "wrong" ? <X className="size-[55%] min-w-3.5 stroke-[3]" /> : label}
-      </span>
+      {state === "correct" ? (
+        <Check className="relative" strokeWidth={3} style={{ width: mark, height: mark }} />
+      ) : state === "wrong" ? (
+        <X className="relative" strokeWidth={3} style={{ width: mark, height: mark }} />
+      ) : (
+        <span className="relative">{label}</span>
+      )}
     </span>
   );
 }

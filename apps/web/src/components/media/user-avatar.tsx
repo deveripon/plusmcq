@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { avatarSrc } from "@/lib/avatar";
 
 const SIZES = { xs: 24, sm: 32, md: 40, lg: 56, xl: 80, "2xl": 112 } as const;
 
@@ -11,7 +12,7 @@ export function UserAvatar({ seed, name, size = "md", className, ring }: { seed:
   return (
     // eslint-disable-next-line @next/next/no-img-element -- tiny same-origin SVG; next/image adds nothing here.
     <img
-      src={`/avatar/${encodeURIComponent(seed)}.svg`}
+      src={avatarSrc(seed)}
       alt={name}
       width={px}
       height={px}

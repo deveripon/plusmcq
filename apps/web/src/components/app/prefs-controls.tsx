@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages, Moon, Sun, MonitorSmartphone } from "lucide-react";
+import { Languages, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { usePrefs } from "@/components/providers/prefs-provider";
 import { Segmented } from "@/components/shared/segmented";
@@ -41,20 +41,23 @@ export function LanguageToggle({ className, compact }: { className?: string; com
   );
 }
 
-export function ThemeToggle({ className, labels, compact }: { className?: string; labels: { light: string; dark: string; system: string }; compact?: boolean }) {
-  const { theme, setTheme } = useTheme();
+/**
+ * Light or dark. Until someone picks one, the app follows the device setting, and the
+ * control shows whichever of the two that currently is.
+ */
+export function ThemeToggle({ className, labels, compact }: { className?: string; labels: { light: string; dark: string }; compact?: boolean }) {
+  const { resolvedTheme, setTheme } = useTheme();
   const mounted = useHydrated();
   return (
     <Segmented
       className={className}
       size="sm"
       ariaLabel="Theme"
-      value={(mounted ? theme : "system") as "light" | "dark" | "system"}
+      value={mounted && resolvedTheme === "dark" ? "dark" : "light"}
       onChange={(v) => setTheme(v)}
       options={[
         { value: "light", label: <span className="flex items-center justify-center gap-1.5" title={labels.light}><Sun className="size-3.5" />{compact ? <span className="sr-only">{labels.light}</span> : labels.light}</span> },
         { value: "dark", label: <span className="flex items-center justify-center gap-1.5" title={labels.dark}><Moon className="size-3.5" />{compact ? <span className="sr-only">{labels.dark}</span> : labels.dark}</span> },
-        { value: "system", label: <span className="flex items-center justify-center gap-1.5" title={labels.system}><MonitorSmartphone className="size-3.5" />{compact ? <span className="sr-only">{labels.system}</span> : labels.system}</span> },
       ]}
     />
   );
