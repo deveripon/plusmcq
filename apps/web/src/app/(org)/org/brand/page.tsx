@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { getCopy } from "@/i18n/get-copy";
+import { api } from "@/services";
+import { Screen } from "@/components/shared/screen";
+import { PageHeader } from "@/components/shared/page-header";
+import { orgCopy } from "@/features/org/copy";
+import { BrandView } from "@/features/org/brand-api-views";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getCopy(orgCopy)).brandTitle };
+}
+
+export default async function BrandPage() {
+  const [c, org] = await Promise.all([getCopy(orgCopy), api.org.org()]);
+  return (
+    <Screen width="wide">
+      <PageHeader title={c.brandTitle} subtitle={c.brandSub} />
+      <BrandView org={org} />
+    </Screen>
+  );
+}

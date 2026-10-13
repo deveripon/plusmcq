@@ -33,6 +33,18 @@ pnpm build && pnpm start
 
 Other scripts: `pnpm typecheck`, `pnpm lint`, `pnpm coverage` (checks every feature in `catalogue.json` is traced to code).
 
+### Shareable build (no server)
+
+```bash
+pnpm build:spa           # writes apps/web/dist-spa/
+```
+
+This bundles the same app into one page (`dist-spa/index.html`) plus its image folders, so it can be hosted anywhere static, opened from a link, or served with `npx serve apps/web/dist-spa`. Nothing is rewritten by hand: `apps/web/spa/` holds a small hash router that reads the pages and layouts in `src/app`, and shims for the few Next.js server pieces (`next/navigation`, `next/link`, `next/image`, `next/headers`, `next-intl`). Server components run in the browser against the same seed data.
+
+- Inside the build every address is `#/path`, for example `#/learn/physics`.
+- A shared link can open any screen with a plain token, dots for slashes: `…#today`, `…#parent`, `…#org`, `…#cms.review`, `…#admin.live`.
+- Language, theme and sign-in are kept in the viewer's browser, like the server build.
+
 ## Try the demo
 
 - **Sign in** at `/login` with any of the demo numbers shown under the form, then any six-digit code:
